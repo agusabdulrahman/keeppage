@@ -111,7 +111,17 @@ class Highlight {
     required this.quote,
     required this.note,
     required this.date,
+    this.id,
+    this.location,
   });
+
+  /// Row id in `public.highlights`; null for the sample highlights.
+  final String? id;
+
+  /// Where in the book, e.g. "Bab 3" (EPUB). Null means "Hal [page]".
+  final String? location;
+
+  String get locationLabel => location ?? 'Hal $page';
 
   final String bookTitle;
   final String author;

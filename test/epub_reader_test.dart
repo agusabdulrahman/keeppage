@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pustakadrive/app/theme.dart';
@@ -110,5 +111,73 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(saves.last, startsWith('2/2 1:'));
     expect(book.lastEpubCfi, startsWith('1:'));
+  });
+
+  testWidgets('selecting text saves a highlight with color and note', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final saved = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EpubReaderPage(
+          controller: LibraryController(),
+          book: _book(),
+          loadBytes: () async => _sampleEpub(),
+          onProgress: (_, _, _, _) {},
+          onReauth: () {},
+          onHighlight: (quote, choice, chapter, cfi) async =>
+              saved.add('$quote|${choice.color}|${choice.note}|$chapter|$cfi'),
+        ),
+      ),
+    );
+    for (
+      var i = 0;
+      i < 50 && find.text('Isi bab satu.').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('epub-highlight')), findsNothing);
+
+    // Select with a mouse drag across the paragraph, as on web.
+    final text = find.text('Isi bab satu.');
+    final drag = await tester.startGesture(
+      tester.getTopLeft(text) + const Offset(1, 5),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await drag.moveTo(tester.getBottomRight(text) - const Offset(1, 5));
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('epub-highlight')), findsOneWidget);
+
+    // Click the button with the mouse: the selection must survive it.
+    await tester.tap(
+      find.byKey(const Key('epub-highlight')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('highlight-color-blue')));
+    await tester.enterText(find.byKey(const Key('highlight-note')), 'Ingat');
+    await tester.tap(find.byKey(const Key('highlight-save')));
+    await tester.pumpAndSettle();
+
+    expect(saved, hasLength(1));
+    final parts = saved.single.split('|');
+    expect(parts[0], 'Isi bab satu.');
+    expect(parts.sublist(1, 4), ['blue', 'Ingat', '1']);
+    expect(parts[4], startsWith('0:'));
+    expect(find.text('Highlight disimpan'), findsOneWidget);
+    // Selection is cleared after saving.
+    expect(find.byKey(const Key('epub-highlight')), findsNothing);
   });
 }

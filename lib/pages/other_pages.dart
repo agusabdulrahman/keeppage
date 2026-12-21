@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app/theme.dart';
+import '../data/highlights_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../data/reading_stats.dart';
@@ -292,17 +294,32 @@ class StatsPage extends StatelessWidget {
 
 // ---------------------------------------------------------------- Catatan
 class NotesPage extends StatelessWidget {
-  const NotesPage({super.key, required this.controller, required this.wide});
+  const NotesPage({
+    super.key,
+    required this.controller,
+    required this.wide,
+    this.onDelete,
+  });
 
   final LibraryController controller;
   final bool wide;
 
+  /// Set when signed in: shows a delete button on each highlight.
+  final ValueChanged<Highlight>? onDelete;
+
+  Future<void> _copyMarkdown(BuildContext context, List<Highlight> hs) async {
+    await Clipboard.setData(ClipboardData(text: highlightsMarkdown(hs)));
+    if (context.mounted) showAppToast(context, 'Highlight disalin (.md)');
+  }
+
   @override
   Widget build(BuildContext context) {
     final hs = controller.highlights;
+    final delete = onDelete;
     final cards = [
       for (final h in hs)
         Container(
+          key: Key('highlight-${h.id ?? h.quote.hashCode}'),
           padding: const EdgeInsets.all(16),
           decoration: cardDecoration(),
           child: Column(
@@ -318,9 +335,19 @@ class NotesPage extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Hal ${h.page}',
+                    h.locationLabel,
                     style: AppFonts.mono(size: 10, color: AppColors.subtle),
                   ),
+                  if (delete != null && h.id != null)
+                    IconButton(
+                      key: Key('highlight-delete-${h.id}'),
+                      tooltip: 'Hapus highlight',
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 16,
+                      color: AppColors.subtle,
+                      onPressed: () => delete(h),
+                      icon: const Icon(Icons.delete_outline_rounded),
+                    ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -339,15 +366,46 @@ class NotesPage extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                h.note,
-                style: AppFonts.sans(size: 11, color: AppColors.muted),
-              ),
+              if (h.note.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  h.note,
+                  style: AppFonts.sans(size: 11, color: AppColors.muted),
+                ),
+              ],
             ],
           ),
         ),
     ];
+
+    if (hs.isEmpty) {
+      return Container(
+        key: const Key('notes-empty'),
+        padding: const EdgeInsets.all(28),
+        decoration: cardDecoration(),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.border_color_rounded,
+              size: 28,
+              color: AppColors.subtle,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Belum ada highlight',
+              style: AppFonts.sans(size: 14, weight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Blok teks saat membaca EPUB, lalu tekan Highlight untuk '
+              'menyimpannya di sini.',
+              textAlign: TextAlign.center,
+              style: AppFonts.sans(size: 12, color: AppColors.muted),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -364,7 +422,7 @@ class NotesPage extends StatelessWidget {
               label: 'Salin .md',
               icon: Icons.copy_rounded,
               dark: false,
-              onTap: () => showAppToast(context, 'Highlight disalin (.md)'),
+              onTap: () => _copyMarkdown(context, hs),
             ),
           ],
         ),
