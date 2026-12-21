@@ -70,6 +70,44 @@ void main() {
     expect(book.chapters[1].blocks.single.text, 'Teks tanpa paragraf.');
   });
 
+  test('finds the cover image (EPUB 3 property and EPUB 2 meta)', () {
+    final png = [0x89, 0x50, 0x4E, 0x47, 1, 2, 3];
+    Uint8List withCover(String opf) {
+      final archive = Archive()
+        ..addFile(
+          ArchiveFile.bytes('META-INF/container.xml', utf8.encode(_container)),
+        )
+        ..addFile(ArchiveFile.bytes('OEBPS/content.opf', utf8.encode(opf)))
+        ..addFile(ArchiveFile.bytes('OEBPS/img/front.png', png));
+      return Uint8List.fromList(ZipEncoder().encode(archive));
+    }
+
+    final epub3 = readEpubInfo(
+      withCover(
+        '<package><metadata><title>T</title><creator>A</creator></metadata>'
+        '<manifest><item id="x" href="img/front.png" media-type="image/png" '
+        'properties="cover-image"/></manifest></package>',
+      ),
+    );
+    expect(epub3.cover, png);
+    expect(epub3.title, 'T');
+    expect(epub3.author, 'A');
+
+    final epub2 = readEpubInfo(
+      withCover(
+        '<package><metadata><meta name="cover" content="pic"/></metadata>'
+        '<manifest><item id="pic" href="img/front.png" '
+        'media-type="image/png"/></manifest></package>',
+      ),
+    );
+    expect(epub2.cover, png);
+
+    final none = readEpubInfo(
+      withCover('<package><metadata/><manifest/></package>'),
+    );
+    expect(none.cover, isNull);
+  });
+
   test('rejects files that are not EPUB', () {
     expect(
       () => parseEpub(Uint8List.fromList([1, 2, 3])),

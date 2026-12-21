@@ -45,49 +45,13 @@ class EpubFormatException implements Exception {
 /// Images and styling are dropped; chapters without text (cover pages) are
 /// skipped.
 EpubBook parseEpub(Uint8List bytes) {
-  final Archive zip;
-  try {
-    zip = ZipDecoder().decodeBytes(bytes);
-  } on Object {
-    throw const EpubFormatException('bukan file ZIP/EPUB');
-  }
-
-  String? readText(String path) {
-    final file = zip.findFile(path);
-    if (file == null) return null;
-    return utf8.decode(file.content, allowMalformed: true);
-  }
-
-  final container = readText('META-INF/container.xml');
-  if (container == null) {
-    throw const EpubFormatException('META-INF/container.xml tidak ada');
-  }
-  final opfPath = _elements(
-    XmlDocument.parse(container),
-    'rootfile',
-  ).map((e) => e.getAttribute('full-path')).nonNulls.firstOrNull;
-  if (opfPath == null) throw const EpubFormatException('OPF tidak ditemukan');
-
-  final opfText = readText(opfPath);
-  if (opfText == null) throw const EpubFormatException('OPF tidak ada');
-  final opf = XmlDocument.parse(opfText);
-  final opfDir = opfPath.contains('/')
-      ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1)
-      : '';
-
-  final manifest = <String, String>{
-    for (final item in _elements(opf, 'item'))
-      if (item.getAttribute('id') != null && item.getAttribute('href') != null)
-        item.getAttribute('id')!: item.getAttribute('href')!,
-  };
-
+  final pkg = _EpubPackage.open(bytes);
   final chapters = <EpubChapter>[];
-  for (final ref in _elements(opf, 'itemref')) {
+  for (final ref in _elements(pkg.opf, 'itemref')) {
     if (ref.getAttribute('linear') == 'no') continue;
-    final href = manifest[ref.getAttribute('idref')];
-    if (href == null) continue;
-    final path = _resolve(opfDir, href);
-    final xhtml = readText(path);
+    final item = pkg.manifest[ref.getAttribute('idref')];
+    if (item == null) continue;
+    final xhtml = pkg.readText(item.path);
     if (xhtml == null) continue;
     final blocks = extractBlocks(xhtml);
     if (blocks.isEmpty) continue;
@@ -100,16 +64,131 @@ EpubBook parseEpub(Uint8List bytes) {
   }
   if (chapters.isEmpty) throw const EpubFormatException('tidak ada teks');
 
+  return EpubBook(
+    title: pkg.meta('title'),
+    author: pkg.meta('creator'),
+    chapters: chapters,
+  );
+}
+
+/// Title, author and cover picture of an EPUB, without parsing chapters.
+class EpubInfo {
+  const EpubInfo({this.title, this.author, this.cover});
+
+  final String? title;
+  final String? author;
+
+  /// The cover image file as stored in the EPUB (JPEG/PNG/GIF/WebP).
+  final Uint8List? cover;
+}
+
+EpubInfo readEpubInfo(Uint8List bytes) {
+  final pkg = _EpubPackage.open(bytes);
+  return EpubInfo(
+    title: pkg.meta('title'),
+    author: pkg.meta('creator'),
+    cover: pkg.coverImage(),
+  );
+}
+
+class _ManifestItem {
+  const _ManifestItem(this.path, this.mediaType, this.properties);
+
+  final String path;
+  final String mediaType;
+  final String properties;
+
+  bool get isImage => mediaType.startsWith('image/');
+}
+
+/// An opened EPUB: its ZIP entries and the parsed package (OPF) document.
+class _EpubPackage {
+  _EpubPackage._(this.zip, this.opf, this.manifest);
+
+  factory _EpubPackage.open(Uint8List bytes) {
+    final Archive zip;
+    try {
+      zip = ZipDecoder().decodeBytes(bytes);
+    } on Object {
+      throw const EpubFormatException('bukan file ZIP/EPUB');
+    }
+    String? read(String path) {
+      final file = zip.findFile(path);
+      return file == null
+          ? null
+          : utf8.decode(file.content, allowMalformed: true);
+    }
+
+    final container = read('META-INF/container.xml');
+    if (container == null) {
+      throw const EpubFormatException('META-INF/container.xml tidak ada');
+    }
+    final opfPath = _elements(
+      XmlDocument.parse(container),
+      'rootfile',
+    ).map((e) => e.getAttribute('full-path')).nonNulls.firstOrNull;
+    if (opfPath == null) throw const EpubFormatException('OPF tidak ditemukan');
+    final opfText = read(opfPath);
+    if (opfText == null) throw const EpubFormatException('OPF tidak ada');
+    final opf = XmlDocument.parse(opfText);
+    final opfDir = opfPath.contains('/')
+        ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1)
+        : '';
+    final manifest = <String, _ManifestItem>{
+      for (final item in _elements(opf, 'item'))
+        if (item.getAttribute('id') != null &&
+            item.getAttribute('href') != null)
+          item.getAttribute('id')!: _ManifestItem(
+            _resolve(opfDir, item.getAttribute('href')!),
+            item.getAttribute('media-type') ?? '',
+            item.getAttribute('properties') ?? '',
+          ),
+    };
+    return _EpubPackage._(zip, opf, manifest);
+  }
+
+  final Archive zip;
+  final XmlDocument opf;
+  final Map<String, _ManifestItem> manifest;
+
+  String? readText(String path) {
+    final file = zip.findFile(path);
+    return file == null
+        ? null
+        : utf8.decode(file.content, allowMalformed: true);
+  }
+
   String? meta(String name) {
     final text = _elements(opf, name).firstOrNull?.innerText.trim();
     return (text == null || text.isEmpty) ? null : text;
   }
 
-  return EpubBook(
-    title: meta('title'),
-    author: meta('creator'),
-    chapters: chapters,
-  );
+  /// EPUB 3 `properties="cover-image"`, else EPUB 2 `<meta name="cover">`,
+  /// else an image whose id or file name says "cover".
+  Uint8List? coverImage() {
+    final items = manifest.values.where((i) => i.isImage);
+    final metaId = _elements(opf, 'meta')
+        .where((m) => m.getAttribute('name') == 'cover')
+        .map((m) => m.getAttribute('content'))
+        .nonNulls
+        .firstOrNull;
+    final metaItem = manifest[metaId];
+    final item =
+        items.where((i) => i.properties.contains('cover-image')).firstOrNull ??
+        (metaItem != null && metaItem.isImage ? metaItem : null) ??
+        manifest.entries
+            .where(
+              (e) =>
+                  e.value.isImage &&
+                  (e.key.toLowerCase().contains('cover') ||
+                      e.value.path.toLowerCase().contains('cover')),
+            )
+            .map((e) => e.value)
+            .firstOrNull;
+    if (item == null) return null;
+    final file = zip.findFile(item.path);
+    return file == null ? null : Uint8List.fromList(file.content);
+  }
 }
 
 /// Turns one XHTML chapter into text blocks.

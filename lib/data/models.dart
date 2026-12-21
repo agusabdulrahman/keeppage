@@ -26,6 +26,8 @@ class Book {
     this.isRemote = false,
     this.lastEpubCfi,
     this.progressPercent,
+    this.coverPath,
+    this.coverImageUrl,
   });
 
   final String id;
@@ -52,6 +54,12 @@ class Book {
 
   /// Exact progress (0–100) when pages alone are too coarse (EPUB chapters).
   double? progressPercent;
+
+  /// Storage path of the real cover (`books.cover_url`), null until made.
+  final String? coverPath;
+
+  /// Short-lived signed URL for [coverPath], shown by BookCover.
+  final String? coverImageUrl;
 
   int get progress {
     final exact = progressPercent;

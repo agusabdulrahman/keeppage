@@ -13,6 +13,7 @@ dependencies:
   google_fonts: ^8.2.1
   html: ^0.15.8
   http: ^1.7.0
+  image: ^4.13.1
   pdfrx: ^2.4.7
   supabase_flutter: ^2.18.5
   xml: ^7.0.1
