@@ -9,7 +9,8 @@
 - Mobile: `flutter run` (emulator/device)
 - Web: `flutter run -d chrome`
 - Layout switch: width < 900px → mobile layout (`Key('layout-mobile')`), width ≥ 900px → web layout (`Key('layout-web')`). Resize the browser window to see both.
-- Data: sample data in `lib/data/library_controller.dart` (no real Google Drive connection yet).
+- Supabase: `flutter run --dart-define-from-file=config/supabase.json` (copy `config/supabase.example.json`). Without it the app runs on sample data.
+- Data: signed in → books from Supabase `public.books`; not signed in (login not built yet) → sample data in `lib/data/library_controller.dart`.
 
 ## Navigation
 

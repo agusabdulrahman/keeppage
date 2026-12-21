@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../data/books_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
 import '../pages/reader_page.dart';
 import '../widgets/drive_picker.dart';
+import 'env.dart';
 import 'theme.dart';
 
 /// One app, two layouts that share the same pages and state:
@@ -23,6 +27,26 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   late final LibraryController _c = widget.controller ?? LibraryController();
   final ScrollController _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemoteBooks();
+  }
+
+  /// Signed in → load the user's books from Supabase; otherwise keep the
+  /// sample data (login with Google is not built yet).
+  Future<void> _loadRemoteBooks() async {
+    if (!Env.hasSupabase) return;
+    final client = Supabase.instance.client;
+    if (client.auth.currentSession == null) return;
+    try {
+      final books = await BooksRepository(client).fetchBooks();
+      if (mounted) _c.replaceBooks(books);
+    } on Exception catch (e) {
+      if (mounted) showAppToast(context, 'Gagal memuat buku: $e');
+    }
+  }
 
   @override
   void dispose() {

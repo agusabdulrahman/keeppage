@@ -72,6 +72,17 @@ class LibraryController extends ChangeNotifier {
     return null;
   }
 
+  /// Replaces the sample books with the user's books from Supabase.
+  /// An empty result keeps the current list: the empty-library screen is not
+  /// designed yet, and several pages assume at least one book.
+  void replaceBooks(List<Book> fresh) {
+    if (fresh.isEmpty) return;
+    books
+      ..clear()
+      ..addAll(fresh);
+    notifyListeners();
+  }
+
   void navigate(AppRoute next) {
     route = next;
     notifyListeners();
