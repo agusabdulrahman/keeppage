@@ -10,6 +10,18 @@ external JSPromise<JSString> _pustakaPickFiles(
   JSString appId,
 );
 
+@JS('pustakaChooseLocalFiles')
+external JSPromise<JSNumber> _pustakaChooseLocalFiles();
+
+@JS('pustakaUploadChosen')
+external JSPromise<JSString> _pustakaUploadChosen(JSString accessToken);
+
+@JS('pustakaIsStandalone')
+external JSBoolean _pustakaIsStandalone();
+
+@JS('pustakaCloseTab')
+external void _pustakaCloseTab();
+
 const bool kDrivePickerSupported = true;
 
 Future<List<PickedDriveFile>> pickDriveFiles({
@@ -24,3 +36,21 @@ Future<List<PickedDriveFile>> pickDriveFiles({
   ).toDart;
   return parsePickedFiles(json.toDart);
 }
+
+/// Opens the device file dialog. Call it directly in a tap handler, before
+/// any `await` (browsers need a user gesture). Returns how many were chosen.
+Future<int> chooseLocalFiles() async =>
+    (await _pustakaChooseLocalFiles().toDart).toDartInt;
+
+/// Uploads the files from [chooseLocalFiles] into the "PustakaDrive" folder
+/// in the user's Drive.
+Future<List<PickedDriveFile>> uploadChosenFiles(String accessToken) async {
+  final json = await _pustakaUploadChosen(accessToken.toJS).toDart;
+  return parsePickedFiles(json.toDart);
+}
+
+/// True in an installed PWA (no browser Back button).
+bool isStandaloneApp() => _pustakaIsStandalone().toDart;
+
+/// Closes a tab the app opened itself (ignored by the browser otherwise).
+void closeThisTab() => _pustakaCloseTab();
