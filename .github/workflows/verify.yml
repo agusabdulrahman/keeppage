@@ -1,0 +1,21 @@
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # check-suppressions.sh needs history to diff against main
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: ./verify.sh
+        env:
+          GUARDRAIL_BASE: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}

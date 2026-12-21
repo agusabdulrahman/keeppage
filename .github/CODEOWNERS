@@ -1,0 +1,10 @@
+# Changes to guardrail files require review from the repo owner.
+# Replace @agusabdulrahman with your GitHub username or team (e.g. @org/platform-team).
+# Only enforced when branch protection "Require review from Code Owners" is enabled (see README).
+
+/analysis_options.yaml     @agusabdulrahman
+/verify.sh                 @agusabdulrahman
+/scripts/                  @agusabdulrahman
+/.github/                  @agusabdulrahman
+/AGENTS.md                 @agusabdulrahman
+/CLAUDE.md                 @agusabdulrahman
