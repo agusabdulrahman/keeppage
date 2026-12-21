@@ -1,0 +1,13 @@
+# Cloudflare static asset headers (copied into build/web by flutter build).
+# Always fetch the app shell fresh so a new deploy is picked up at once;
+# hashed/large assets keep the default caching.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/flutter_bootstrap.js
+  Cache-Control: no-cache
+/flutter_service_worker.js
+  Cache-Control: no-cache
+/main.dart.js
+  Cache-Control: no-cache

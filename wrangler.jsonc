@@ -1,0 +1,12 @@
+// Cloudflare Workers static assets: serves the Flutter web build.
+// Built by tool/cf_build.sh, deployed with `npx wrangler deploy`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pustakadrive",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./build/web",
+    // Unknown paths (e.g. a refresh on a deep link) load the app.
+    "not_found_handling": "single-page-application"
+  }
+}
