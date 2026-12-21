@@ -112,13 +112,6 @@ class _AppShellState extends State<AppShell> {
       showAppToast(context, 'Membaca EPUB belum didukung, segera hadir');
       return;
     }
-    final token = _auth.driveAccessToken;
-    if (token == null) {
-      // Supabase gives the Google token only right after sign-in.
-      showAppToast(context, 'Izinkan akses Drive lagi…');
-      unawaited(_auth.signInWithGoogle());
-      return;
-    }
     final repo = BooksRepository(Supabase.instance.client);
     unawaited(
       Navigator.of(context)
@@ -128,7 +121,13 @@ class _AppShellState extends State<AppShell> {
               builder: (_) => PdfReaderPage(
                 controller: _c,
                 book: b,
-                loadBytes: () => downloadDriveFile(b.driveFileId, token),
+                // A fresh token per load: renewed by the google-token
+                // Edge Function, so no new Google sign-in every hour.
+                loadBytes: () async {
+                  final token = await _auth.getDriveAccessToken();
+                  if (token == null) throw const DriveAuthException();
+                  return downloadDriveFile(b.driveFileId, token);
+                },
                 onProgress: (page, total) => unawaited(
                   repo
                       .saveProgress(b.id, currentPage: page, totalPages: total)
@@ -170,9 +169,10 @@ class _AppShellState extends State<AppShell> {
       showAppToast(context, 'GOOGLE_API_KEY belum diatur di config');
       return;
     }
-    final token = _auth.driveAccessToken;
+    final token = await _auth.getDriveAccessToken();
+    if (!mounted) return;
     if (token == null) {
-      // Supabase hands out the Google token only right after sign-in.
+      // No refresh token on the server (or Google revoked it).
       showAppToast(context, 'Izinkan akses Drive lagi…');
       await _auth.signInWithGoogle();
       return;

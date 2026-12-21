@@ -52,23 +52,83 @@ class AuthService extends ChangeNotifier {
 
   AppUser? user;
 
-  /// Google access token for the Drive API. Supabase only hands it over right
-  /// after sign-in and does not refresh it, so it is kept in memory and may be
-  /// null after a reload (then the user signs in again to reach Drive).
-  String? driveAccessToken;
+  /// Short-lived Google access token for the Drive API (about 1 hour) and
+  /// when it stops being usable. Renewed through the `google-token` Edge
+  /// Function, which keeps the refresh token on the server.
+  String? _driveToken;
+  DateTime? _driveTokenExpiry;
+  String? _storedRefreshToken;
 
   bool get isConfigured => Env.hasSupabase;
   bool get isSignedIn => user != null;
 
   void _update(Session? session) {
     user = session == null ? null : AppUser.fromSupabase(session.user);
-    final token = session?.providerToken;
     if (session == null) {
-      driveAccessToken = null;
-    } else if (token != null) {
-      driveAccessToken = token;
+      _driveToken = null;
+      _driveTokenExpiry = null;
+    } else {
+      final token = session.providerToken;
+      if (token != null) _setDriveToken(token, const Duration(minutes: 55));
+      // Right after a Google sign-in Supabase also gives the refresh token:
+      // hand it to the server once so later sessions can renew Drive access.
+      final refresh = session.providerRefreshToken;
+      if (refresh != null && refresh != _storedRefreshToken) {
+        _storedRefreshToken = refresh;
+        unawaited(_storeRefreshToken(refresh));
+      }
     }
     notifyListeners();
+  }
+
+  void _setDriveToken(String token, Duration lifetime) {
+    _driveToken = token;
+    _driveTokenExpiry = DateTime.now().add(lifetime);
+  }
+
+  Future<void> _storeRefreshToken(String refreshToken) async {
+    try {
+      await Supabase.instance.client.functions.invoke(
+        'google-token',
+        body: {
+          'action': 'store',
+          'refresh_token': refreshToken,
+          'scope': kDriveFileScope,
+        },
+      );
+    } on Exception catch (e) {
+      // Not fatal: Drive still works until the current token expires.
+      debugPrint('google-token store failed: $e');
+    }
+  }
+
+  /// A valid Google access token for Drive, renewed on the server when the
+  /// current one is missing or about to expire. Null means the user has to
+  /// sign in with Google again (no or revoked refresh token).
+  Future<String?> getDriveAccessToken() async {
+    final expiry = _driveTokenExpiry;
+    if (_driveToken != null &&
+        expiry != null &&
+        DateTime.now().isBefore(expiry.subtract(const Duration(minutes: 2)))) {
+      return _driveToken;
+    }
+    if (!isSignedIn) return null;
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'google-token',
+        body: const {'action': 'access_token'},
+      );
+      final data = res.data;
+      if (data is! Map<String, dynamic>) return null;
+      final token = data['access_token'] as String?;
+      final seconds = (data['expires_in'] as num?)?.toInt() ?? 3600;
+      if (token == null) return null;
+      _setDriveToken(token, Duration(seconds: seconds));
+      return token;
+    } on FunctionException catch (e) {
+      debugPrint('google-token refresh failed: ${e.status}');
+      return null;
+    }
   }
 
   Future<void> signInWithGoogle() async {
@@ -81,7 +141,19 @@ class AuthService extends ChangeNotifier {
     );
   }
 
-  Future<void> signOut() => Supabase.instance.client.auth.signOut();
+  /// Signs out and deletes the stored Google refresh token on the server.
+  Future<void> signOut() async {
+    try {
+      await Supabase.instance.client.functions.invoke(
+        'google-token',
+        body: const {'action': 'revoke'},
+      );
+    } on Exception catch (e) {
+      debugPrint('google-token revoke failed: $e');
+    }
+    _storedRefreshToken = null;
+    await Supabase.instance.client.auth.signOut();
+  }
 
   @override
   void dispose() {
