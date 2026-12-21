@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/auth_service.dart';
 import '../data/books_repository.dart';
@@ -19,6 +20,7 @@ import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
 import '../pages/pdf_reader_page.dart';
 import '../pages/reader_page.dart';
+import '../widgets/add_book_sheet.dart';
 import '../widgets/drive_picker.dart';
 import '../widgets/legal_links.dart';
 import 'env.dart';
@@ -36,17 +38,31 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late final LibraryController _c = widget.controller ?? LibraryController();
   final AuthService _auth = AuthService();
   final ScrollController _scroll = ScrollController();
   String? _loadedForEmail;
 
+  /// Opened by the installed PWA as `?pick=drive`: run the Drive Picker in
+  /// this browser tab (it has a Back button), then close the tab.
+  final bool _pickTab =
+      kIsWeb && Uri.base.queryParameters['pick'] == kPickInTabValue;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _auth.addListener(_onAuthChanged);
     _onAuthChanged();
+  }
+
+  /// Back in the app (e.g. from the Drive tab): show the new books.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _auth.isSignedIn) {
+      unawaited(_loadRemoteBooks());
+    }
   }
 
   /// Signed in → load the user's books from Supabase (once per account);
@@ -56,6 +72,7 @@ class _AppShellState extends State<AppShell> {
     if (email == null || email == _loadedForEmail) return;
     _loadedForEmail = email;
     unawaited(_loadRemoteBooks());
+    if (_pickTab) unawaited(_pickFromDrive(closeTabWhenDone: true));
   }
 
   Future<void> _loadRemoteBooks() async {
@@ -178,6 +195,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _auth
       ..removeListener(_onAuthChanged)
       ..dispose();
@@ -296,8 +314,8 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  /// Signed in → real Google Drive Picker (web). Offline → the design's
-  /// sample picker so the UI can still be explored.
+  /// Signed in on web → choose "Upload dari perangkat" or "Pilih dari
+  /// Drive". Offline → the design's sample picker.
   void _openPicker(bool wide) {
     if (!_auth.isSignedIn) {
       if (_auth.isConfigured) {
@@ -308,29 +326,73 @@ class _AppShellState extends State<AppShell> {
       }
       return;
     }
-    unawaited(_pickFromDrive());
+    if (!kDrivePickerSupported) {
+      showAppToast(context, 'Tambah buku saat ini hanya di versi web');
+      return;
+    }
+    unawaited(
+      showAddBookSheet(
+        context,
+        // Both run inside the tap: the file dialog needs a user gesture.
+        onUpload: _uploadFromDevice,
+        onPickFromDrive: () => isStandaloneApp()
+            ? _openPickerInBrowserTab()
+            : unawaited(_pickFromDrive()),
+      ),
+    );
   }
 
-  Future<void> _pickFromDrive() async {
-    if (!kDrivePickerSupported) {
-      showAppToast(
-        context,
-        'Pilih file dari Drive saat ini hanya di versi web',
-      );
-      return;
-    }
-    if (!Env.hasDrivePicker) {
-      showAppToast(context, 'GOOGLE_API_KEY belum diatur di config');
-      return;
-    }
+  /// The PWA has no Back button for Google's cookie prompt: run the Picker
+  /// in a browser tab; the shelves reload when the app is resumed.
+  void _openPickerInBrowserTab() {
+    final url = Uri.base.replace(
+      path: '/',
+      queryParameters: {'pick': kPickInTabValue},
+      fragment: '',
+    );
+    unawaited(launchUrl(url, webOnlyWindowName: '_blank'));
+    showAppToast(context, 'Pilih file di tab browser, lalu kembali ke sini');
+  }
+
+  /// Token for Drive, or null after asking the user to sign in again.
+  Future<String?> _driveTokenOrSignIn() async {
     final token = await _auth.getDriveAccessToken();
-    if (!mounted) return;
+    if (!mounted) return null;
     if (token == null) {
       // No refresh token on the server (or Google revoked it).
       showAppToast(context, 'Izinkan akses Drive lagi…');
       await _auth.signInWithGoogle();
+    }
+    return token;
+  }
+
+  /// Device file dialog → upload to "PustakaDrive" in the user's Drive →
+  /// add to the library. No Google Picker, so it also works in the PWA.
+  void _uploadFromDevice() {
+    // Must start before any await: browsers open file dialogs only during
+    // the tap.
+    final chosen = chooseLocalFiles();
+    unawaited(() async {
+      final count = await chosen;
+      if (count == 0 || !mounted) return;
+      final token = await _driveTokenOrSignIn();
+      if (token == null || !mounted) return;
+      showAppToast(context, 'Mengunggah $count file ke Google Drive…');
+      try {
+        await _addPickedFiles(await uploadChosenFiles(token));
+      } on Exception catch (e) {
+        if (mounted) showAppToast(context, 'Gagal mengunggah: $e');
+      }
+    }());
+  }
+
+  Future<void> _pickFromDrive({bool closeTabWhenDone = false}) async {
+    if (!Env.hasDrivePicker) {
+      showAppToast(context, 'GOOGLE_API_KEY belum diatur di config');
       return;
     }
+    final token = await _driveTokenOrSignIn();
+    if (token == null || !mounted) return;
     try {
       final files = await pickDriveFiles(
         accessToken: token,
@@ -338,22 +400,33 @@ class _AppShellState extends State<AppShell> {
         appId: Env.googleAppId,
       );
       if (files.isEmpty || !mounted) return;
-      final added = await BooksRepository(
-        Supabase.instance.client,
-      ).addFromDrive(files);
-      if (!mounted) return;
-      if (added == 0) {
-        showAppToast(context, 'Pilih file PDF atau EPUB');
-        return;
-      }
-      await _loadRemoteBooks();
-      if (mounted) {
-        showAppToast(context, '$added ebook ditambahkan');
-        _navigate(AppRoute.perpustakaan);
+      final added = await _addPickedFiles(files);
+      if (closeTabWhenDone && added > 0 && mounted) {
+        showAppToast(context, 'Selesai. Kembali ke aplikasi PustakaDrive');
+        closeThisTab();
       }
     } on Exception catch (e) {
       if (mounted) showAppToast(context, 'Gagal menambahkan: $e');
     }
+  }
+
+  /// Saves Drive files as books and shows them. Returns how many were added.
+  Future<int> _addPickedFiles(List<PickedDriveFile> files) async {
+    if (files.isEmpty) return 0;
+    final added = await BooksRepository(
+      Supabase.instance.client,
+    ).addFromDrive(files);
+    if (!mounted) return added;
+    if (added == 0) {
+      showAppToast(context, 'Pilih file PDF atau EPUB');
+      return 0;
+    }
+    await _loadRemoteBooks();
+    if (mounted) {
+      showAppToast(context, '$added ebook ditambahkan');
+      _navigate(AppRoute.perpustakaan);
+    }
+    return added;
   }
 
   Widget _page(bool wide) => switch (_c.route) {
