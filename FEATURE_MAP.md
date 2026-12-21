@@ -2,25 +2,45 @@
 
 > A map of features from the user's point of view, so AI coding agents and developers share the same vocabulary during *runtime verification*.
 > For each feature fill in: **where** (route/screen), **how to try it** (steps), **expected result**, and a **marker** (`data-testid` / `Key` / selector) so the agent never has to guess.
+> UI reference: `docs/design-templates/PustakaDrive-v2-Mobile.html` (mobile) and `PustakaDrive-v2.html` (web).
 
 ## Running the App
 
-- Command: `flutter run`
-- Device: any connected emulator/device, or `flutter run -d chrome` / `-d windows`
-- Test account: none (the app has no login yet)
+- Mobile: `flutter run` (emulator/device)
+- Web: `flutter run -d chrome`
+- Layout switch: width < 900px → mobile layout (`Key('layout-mobile')`), width ≥ 900px → web layout (`Key('layout-web')`). Resize the browser window to see both.
+- Supabase: `flutter run --dart-define-from-file=config/supabase.json` (copy `config/supabase.example.json`). Without it the app runs on sample data.
+- Data: signed in → books from Supabase `public.books`; not signed in (login not built yet) → sample data in `lib/data/library_controller.dart`.
 
-## Home Screen
+## Navigation
 
 | Feature | Location | How to try | Expected result | Marker |
 |---|---|---|---|---|
-| Home screen <!-- DRAFT: check --> | `lib/main.dart` (`MainApp`) | Launch the app | A screen with the centered text "Hello World!" | `find.text('Hello World!')` |
+| Bottom nav (mobile) | all pages, < 900px | Tap Beranda / Rak / Statistik / Catatan / Drive | Page switches, active tab dark with blue dot | `Key('nav-<route>')` |
+| Sidebar (web) | all pages, ≥ 900px | Click a nav item | Page switches, item highlighted | `Key('sidebar')`, `Key('nav-<route>')` |
+| Sidebar smart shelves (web) | sidebar | Click **Sedang Dibaca** | Goes to Beranda with that filter | `Key('sidebar-shelf-<name>')` |
+
+## Pages
+
+| Feature | Location | How to try | Expected result | Marker |
+|---|---|---|---|---|
+| Continue reading | Beranda | Open app | Mobile: 1 card; web: 2 cards side by side | `Key('continue-<bookId>')` |
+| Shelf filter | Beranda | Tap a pill (e.g. **Belum Disentuh**) | Grid shows only matching books | `Key('shelf-<name>')` |
+| Book grid | Beranda, Rak | Resize window | 2 cols (phone) → 3/4/5 cols (web) | `Key('book-<bookId>')` |
+| Statistics | Statistik | Open tab | Streak, pages, duration cards and 9-week heatmap | `Key('stats-heatmap')` |
+| Highlights | Catatan | Tap **Salin .md** | Toast "Highlight disalin (.md)" | `Key('notes-copy-md')` |
+| Drive status | Drive | Tap **Verifikasi Ulang Koneksi** | Toast "Koneksi Drive terverifikasi!" | `Key('drive-verify')` |
+| Google sign-in | Drive (Supabase configured, signed out) | Tap **Masuk dengan Google**, pick a test-user account | Back in the app signed in: Drive page shows your email, sidebar shows your name, books load from Supabase | `Key('sign-in-google')`, `Key('drive-account-email')`, `Key('sign-out')` |
+| Drive picker | header **+** / **Tambah dari Drive** / Rak **Import** | Open, tap **Pilih** | Mobile: bottom sheet; web: dialog. File shows "Added", book appears first in the grid | `Key('add-from-drive')`, `Key('drive-picker')`, `Key('picker-add-<fileId>')` |
+| Reader | tap any book | Next / Prev, A− / A+, theme dot | Page info updates (+/−5 pages), font size changes, theme cycles light → sepia → dark | `Key('reader-view')`, `Key('reader-next')`, `Key('reader-page-info')`, `Key('reader-theme')` |
 
 ## Critical Flows (must be checked when touched)
 
-1. **App launches without errors and shows the home screen.** <!-- DRAFT: check -->
-2. _Add other flows that must never break._
+1. **Open app → tap "Lanjut Baca" card → Berikutnya → Tutup → progress on the card has increased.**
+2. **Add a book from the Drive picker → it appears at the top of Rak.**
+3. **Resize the web window across 900px → layout switches between sidebar and bottom nav without losing the current page.**
 
 ## Error Signals to Check
 
 - `flutter run` console: no red exceptions or stack traces.
-- No overflow (yellow/black striped) banners on screen.
+- No overflow (yellow/black striped) banners on screen, especially at narrow widths.

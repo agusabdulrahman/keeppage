@@ -1,0 +1,351 @@
+import 'package:flutter/material.dart';
+
+import '../app/theme.dart';
+import '../data/models.dart';
+
+/// Gradient book cover (2:3) with spine shadow, as in the design template.
+class BookCover extends StatelessWidget {
+  const BookCover({
+    super.key,
+    required this.title,
+    required this.author,
+    required this.format,
+    required this.accentLabel,
+    required this.colors,
+    this.titleSize = 17,
+  });
+
+  factory BookCover.of(Book b, {double titleSize = 17}) => BookCover(
+    title: b.title,
+    author: b.author,
+    format: b.format,
+    accentLabel: b.accentLabel,
+    colors: b.coverColors,
+    titleSize: titleSize,
+  );
+
+  final String title;
+  final String author;
+  final String format;
+  final String accentLabel;
+  final List<Color> colors;
+  final double titleSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = AppFonts.sans(
+      size: 8,
+      weight: FontWeight.w600,
+      color: Colors.white.withValues(alpha: 0.75),
+      letterSpacing: 0.8,
+    );
+    return AspectRatio(
+      aspectRatio: 2 / 3,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: colors,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x380F172A),
+              blurRadius: 24,
+              spreadRadius: -6,
+              offset: Offset(0, 10),
+            ),
+            BoxShadow(
+              color: Color(0x140F172A),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 6,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.black.withValues(alpha: 0.25),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            accentLabel,
+                            style: meta,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Text(format, style: meta),
+                      ],
+                    ),
+                    const Spacer(),
+                    Text(
+                      title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.display(
+                        size: titleSize,
+                        color: Colors.white,
+                        height: 1.08,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.sans(
+                        size: 9.5,
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'PustakaDrive',
+                      style: AppFonts.sans(
+                        size: 8.5,
+                        weight: FontWeight.w500,
+                        color: Colors.white.withValues(alpha: 0.45),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ProgressTrack extends StatelessWidget {
+  const ProgressTrack({
+    super.key,
+    required this.percent,
+    this.height = 4,
+    this.color = AppColors.brand,
+    this.trackColor = AppColors.track,
+  });
+
+  final int percent;
+  final double height;
+  final Color color;
+  final Color trackColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: trackColor)),
+            FractionallySizedBox(
+              widthFactor: percent / 100,
+              heightFactor: 1,
+              child: ColoredBox(color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded pill used for shelf filters.
+class FilterPill extends StatelessWidget {
+  const FilterPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.ink : Colors.white,
+      shape: StadiumBorder(
+        side: BorderSide(color: selected ? AppColors.ink : AppColors.line),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Text(
+            label,
+            style: AppFonts.sans(
+              size: 11.5,
+              weight: FontWeight.w500,
+              color: selected ? Colors.white : AppColors.muted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.toUpperCase(),
+      style: AppFonts.sans(
+        size: 11.5,
+        weight: FontWeight.w600,
+        letterSpacing: 0.9,
+      ),
+    );
+  }
+}
+
+/// Small dark pill button (e.g. "Import").
+class DarkPillButton extends StatelessWidget {
+  const DarkPillButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.dark = true,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = dark ? Colors.white : AppColors.ink;
+    return Material(
+      color: dark ? AppColors.ink : Colors.white,
+      shape: StadiumBorder(
+        side: BorderSide(color: dark ? AppColors.ink : AppColors.line),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: fg),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: AppFonts.sans(
+                  size: 11,
+                  weight: FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Number of book-grid columns for the available width: 2 on phones,
+/// up to 5 on wide web screens (mirrors the template's breakpoints).
+int bookGridColumns(double width) {
+  if (width >= 1000) return 5;
+  if (width >= 760) return 4;
+  if (width >= 520) return 3;
+  return 2;
+}
+
+/// Responsive grid of books with a fixed height per tile (cover + caption).
+class BookGrid extends StatelessWidget {
+  const BookGrid({
+    super.key,
+    required this.books,
+    required this.captionBuilder,
+    required this.onTap,
+    this.captionHeight = 70,
+  });
+
+  final List<Book> books;
+  final Widget Function(Book book) captionBuilder;
+  final void Function(Book book) onTap;
+  final double captionHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = bookGridColumns(constraints.maxWidth);
+        final gap = cols <= 2 ? 16.0 : 22.0;
+        final itemW = (constraints.maxWidth - gap * (cols - 1)) / cols;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: books.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
+            crossAxisSpacing: gap,
+            mainAxisSpacing: gap,
+            mainAxisExtent: itemW * 1.5 + captionHeight,
+          ),
+          itemBuilder: (context, i) {
+            final b = books[i];
+            return GestureDetector(
+              key: Key('book-${b.id}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onTap(b),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BookCover.of(b),
+                    const SizedBox(height: 10),
+                    captionBuilder(b),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}

@@ -1,16 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
-  runApp(const MainApp());
+import 'app/app_shell.dart';
+import 'app/env.dart';
+import 'app/theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (Env.hasSupabase) {
+    await Supabase.initialize(
+      url: Env.supabaseUrl,
+      publishableKey: Env.supabasePublishableKey,
+    );
+  }
+  runApp(const PustakaDriveApp());
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+class PustakaDriveApp extends StatelessWidget {
+  const PustakaDriveApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
+    return MaterialApp(
+      title: 'PustakaDrive',
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(),
+      home: const AppShell(),
     );
   }
 }

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PustakaDrive v2 — Quiet, Clean BYOS Ebook Reader</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Instrument Serif -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        display: ['Instrument Serif', 'Georgia', 'serif'],
+                        serif: ['Lora', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        canvas: '#FAFAFB',
+                        ink: '#0F172A',
+                        muted: '#64748B',
+                        brand: {
+                            DEFAULT: '#0D99FF',
+                            hover: '#0080DF',
+                            soft: '#EEF7FF',
+                        }
+                    },
+                    boxShadow: {
+                        subtle: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                        card: '0 4px 20px -4px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03)',
+                        book: '0 12px 28px -8px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08), inset 3px 0 8px rgba(255, 255, 255, 0.22)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            background-color: #FAFAFB;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
+        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        .fade-in {
+            animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hairline { border: 1px solid rgba(15, 23, 42, 0.06); }
+        .hairline-b { border-bottom: 1px solid rgba(15, 23, 42, 0.06); }
+        .hairline-r { border-right: 1px solid rgba(15, 23, 42, 0.06); }
+        .hairline-t { border-top: 1px solid rgba(15, 23, 42, 0.06); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="font-sans antialiased overflow-x-hidden selection:bg-brand-soft selection:text-brand">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- App Shell -->
+    <div class="flex min-h-screen">
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/20 backdrop-blur-[2px] z-30 hidden lg:hidden"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[248px] bg-white hairline-r flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0">
+            <!-- Brand -->
+            <div class="px-5 h-16 flex items-center justify-between hairline-b">
+                <button onclick="navigate('beranda')" class="flex items-center gap-2.5 text-left group">
+                    <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-subtle group-hover:bg-brand transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-[14px] font-semibold tracking-tight leading-none text-slate-900">PustakaDrive</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5 font-medium">v2 · Quiet Reader</div>
+                    </div>
+                </button>
+                <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Nav -->
+            <nav class="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
+                <p class="px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.1em] mb-2">Navigasi</p>
+                <div id="nav-links" class="space-y-0.5"></div>
+
+                <div class="pt-7">
+                    <p class="px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.1em] mb-2">Smart Shelves</p>
+                    <button onclick="navigate('beranda'); setShelfFilter('Sedang Dibaca');" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors">
+                        <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
+                        <span>Sedang Dibaca</span>
+                    </button>
+                    <button onclick="navigate('beranda'); setShelfFilter('Sering Dibaca');" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span>Sering Dibaca</span>
+                    </button>
+                    <button onclick="navigate('beranda'); setShelfFilter('Belum Disentuh');" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span>Belum Disentuh</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Privacy Pill & Profile -->
+            <div class="p-3 hairline-t space-y-2.5">
+                <button onclick="navigate('drive')" class="w-full text-left p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/60 hover:bg-emerald-50 transition-colors">
+                    <div class="flex items-center gap-1.5 text-emerald-700 text-[12px] font-semibold">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span>Scope: drive.file</span>
+                    </div>
+                    <p class="text-[11px] text-emerald-700/75 mt-1 leading-snug">Hanya folder <span class="font-mono font-medium">PustakaDrive/</span></p>
+                </button>
+                <div class="flex items-center gap-2.5 px-1.5 py-1">
+                    <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-[11px] font-semibold">RA</div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-[12px] font-semibold text-slate-900 truncate leading-tight">Raka Aditya</p>
+                        <p class="text-[11px] text-slate-400 truncate">raka.aditya@gmail.com</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Column -->
+        <main class="flex-1 flex flex-col min-w-0">
+            <!-- Top Bar -->
+            <header class="sticky top-0 z-20 h-16 bg-canvas/85 backdrop-blur-md hairline-b px-4 sm:px-8 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-white hairline text-slate-600 hover:bg-slate-50">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                    </button>
+                    <h1 id="page-title" class="text-[15px] font-semibold text-slate-900 tracking-tight truncate">Beranda</h1>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hairline text-[11px] font-medium text-slate-500 shadow-subtle">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span>Cloud Sync</span>
+                    </div>
+                    <button onclick="openDrivePicker()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-brand text-white text-[12px] font-medium transition-all active:scale-[0.98] shadow-subtle">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        <span class="hidden sm:inline">Tambah dari Drive</span>
+                        <span class="sm:hidden">Tambah</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div id="content-area" class="flex-1 p-4 sm:p-8 lg:p-10 max-w-6xl w-full mx-auto"></div>
+        </main>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL SIMULASI GOOGLE PICKER (drive.file)  -->
+    <!-- ========================================== -->
+    <div id="drive-picker-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/30 backdrop-blur-[3px]">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl hairline overflow-hidden fade-in">
+            <div class="px-5 py-4 hairline-b flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-slate-50 hairline flex items-center justify-center text-slate-700">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-[14px] font-semibold text-slate-900">Pilih Ebook dari Google Drive</h3>
+                        <p class="text-[11px] text-slate-400">Scope <span class="font-mono text-emerald-600 font-medium">drive.file</span> · Hanya file yang Anda pilih</p>
+                    </div>
+                </div>
+                <button onclick="closeDrivePicker()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="px-5 py-2.5 bg-canvas hairline-b flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span>Drive Saya</span>
+                <svg class="w-3 h-3 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+                <span class="font-mono font-medium text-slate-900 bg-white px-2 py-0.5 rounded hairline">PustakaDrive/</span>
+            </div>
+
+            <div id="picker-file-list" class="p-4 space-y-2 max-h-72 overflow-y-auto"></div>
+
+            <div class="px-5 py-3.5 bg-canvas hairline-t flex items-center justify-between">
+                <p class="text-[11px] text-slate-400">File fisik tetap 100% di Drive Anda.</p>
+                <button onclick="closeDrivePicker()" class="px-3.5 py-1.5 rounded-lg hairline bg-white text-[12px] font-medium text-slate-700 hover:bg-slate-50">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODE BACA (QUIET READER VIEW)              -->
+    <!-- ========================================== -->
+    <div id="reader-view" class="fixed inset-0 z-50 hidden flex-col transition-colors duration-300 bg-[#FAFAFB] text-slate-900">
+        <header id="reader-header" class="h-14 px-4 sm:px-6 hairline-b flex items-center justify-between gap-4 transition-colors duration-300 bg-white/90 backdrop-blur">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="closeReader()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium hover:bg-black/5 transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    <span class="hidden sm:inline">Kembali</span>
+                </button>
+                <div class="h-4 w-px bg-current opacity-15"></div>
+                <div class="min-w-0">
+                    <h3 id="reader-book-title" class="font-display text-lg leading-none truncate">Judul Buku</h3>
+                    <p id="reader-book-author" class="text-[11px] opacity-55 truncate mt-0.5">Penulis</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-700">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span>Tersinkron · Drive</span>
+                </div>
+
+                <!-- Theme Dots -->
+                <div class="flex items-center p-1 rounded-lg bg-black/5 gap-1">
+                    <button onclick="setReaderTheme('light')" title="Terang" class="w-5 h-5 rounded-md bg-white border border-slate-300 hover:scale-105 transition-transform"></button>
+                    <button onclick="setReaderTheme('sepia')" title="Sepia" class="w-5 h-5 rounded-md bg-[#F3EAD3] border border-[#D8CBB0] hover:scale-105 transition-transform"></button>
+                    <button onclick="setReaderTheme('dark')" title="Gelap" class="w-5 h-5 rounded-md bg-[#181B1F] border border-slate-700 hover:scale-105 transition-transform"></button>
+                </div>
+
+                <!-- Font Size -->
+                <div class="flex items-center bg-black/5 rounded-lg p-0.5 text-[11px] font-semibold">
+                    <button onclick="changeFontSize(-1)" class="px-2 py-1 rounded-md hover:bg-black/10 transition-colors">A−</button>
+                    <button onclick="changeFontSize(1)" class="px-2 py-1 rounded-md hover:bg-black/10 transition-colors">A+</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto px-5 sm:px-8 py-12 sm:py-16">
+            <article id="reader-canvas" class="max-w-2xl mx-auto font-serif leading-[1.85] transition-all duration-200" style="font-size: 18px;">
+                <p id="reader-chapter" class="text-[11px] font-sans font-semibold uppercase tracking-[0.14em] opacity-50 mb-4">Bab 1</p>
+                <div id="reader-content" class="space-y-6"></div>
+            </article>
+        </div>
+
+        <footer id="reader-footer" class="h-16 px-4 sm:px-8 hairline-t transition-colors duration-300 bg-white/90 backdrop-blur flex items-center">
+            <div class="max-w-2xl w-full mx-auto flex items-center justify-between gap-4">
+                <button onclick="prevPage()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-black/5 hover:bg-black/10 transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    <span>Prev</span>
+                </button>
+
+                <div class="flex-1 flex flex-col items-center gap-1.5 max-w-xs">
+                    <div class="w-full h-1 rounded-full bg-black/10 overflow-hidden">
+                        <div id="reader-progress-bar" class="h-full bg-brand rounded-full transition-all duration-300" style="width: 45%"></div>
+                    </div>
+                    <p id="reader-page-info" class="text-[11px] font-sans font-medium opacity-60">Hal 12 / 120 · 10%</p>
+                </div>
+
+                <button onclick="nextPage()" class="flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-[12px] font-medium bg-slate-900 hover:bg-brand text-white transition-colors">
+                    <span>Next</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. SINGLE-LINE MINIMAL SVG ICONS (1.5px stroke)
+        // ============================================================
+        const icons = {
+            home: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+            library: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>`,
+            stats: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
+            notes: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>`,
+            drive: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>`,
+            arrowRight: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+            check: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+            plus: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`,
+            file: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+            copy: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
+        };
+
+        // ============================================================
+        // 2. DATA & STATE
+        // ============================================================
+        let currentRoute = 'beranda';
+        let currentShelfFilter = 'Semua';
+        let activeBookId = null;
+        let readerFontSize = 18;
+
+        let books = [
+            {
+                id: 'bk-1',
+                title: 'Filosofi Teras',
+                author: 'Henry Manampiring',
+                format: 'EPUB',
+                category: 'Pengembangan Diri',
+                totalPages: 346,
+                currentPage: 225,
+                lastRead: '10 mnt lalu',
+                timeLeft: '1j 40m',
+                tags: ['Sedang Dibaca', 'Sering Dibaca'],
+                coverGradient: 'from-[#9A4E2A] via-[#7A3519] to-[#26140D]',
+                accentLabel: 'STOISISME',
+                driveFileId: '1aB2cD_FilosofiTeras.epub',
+                pagesContent: [
+                    { chapter: 'Bab 4 — Dikotomi Kendali', text: ['Prinsip paling fundamental dalam Stoisisme adalah membedakan antara hal-hal yang berada di dalam kendali kita dan hal-hal yang berada di luar kendali kita.', 'Sering kali kecemasan muncul bukan karena kejadian buruk itu sendiri, melainkan karena kita terlalu sibuk mengkhawatirkan opini orang lain atau masa lalu yang sudah tidak mungkin diubah.', 'Dengan memfokuskan energi mental hanya pada pikiran, niat, dan tindakan sendiri, kita menciptakan ketenangan yang tidak mudah digoyahkan.'] },
+                    { chapter: 'Bab 5 — Amor Fati', text: ['Amor Fati berarti mencintai takdir. Bukan sekadar pasrah secara pasif, melainkan menerima realitas dengan lapang dada lalu memanfaatkannya sebagai bahan bakar untuk tumbuh.', 'Di era penuh notifikasi ini, kemampuan berhenti sejenak dan merespons dengan nalar adalah sebuah kemewahan.'] }
+                ]
+            },
+            {
+                id: 'bk-2',
+                title: 'Designing Data-Intensive Applications',
+                author: 'Martin Kleppmann',
+                format: 'PDF',
+                category: 'Teknologi',
+                totalPages: 611,
+                currentPage: 196,
+                lastRead: 'Kemarin',
+                timeLeft: '6j 15m',
+                tags: ['Sedang Dibaca', 'Sering Dibaca'],
+                coverGradient: 'from-[#0F4C81] via-[#0B3154] to-[#081626]',
+                accentLabel: 'ENGINEERING',
+                driveFileId: '1xY9zW_DDIA_Kleppmann.pdf',
+                pagesContent: [
+                    { chapter: 'Chapter 5 — Replication', text: ['Replikasi berarti menyimpan salinan data yang sama di beberapa mesin berbeda yang terhubung melalui jaringan.', 'Tantangan sesungguhnya bukanlah menyalin data yang statis, melainkan menangani perubahan data yang terjadi terus-menerus secara konsisten.'] }
+                ]
+            },
+            {
+                id: 'bk-3',
+                title: 'The Design of Everyday Things',
+                author: 'Don Norman',
+                format: 'EPUB',
+                category: 'Desain',
+                totalPages: 368,
+                currentPage: 368,
+                lastRead: '3 hari lalu',
+                timeLeft: 'Selesai',
+                tags: ['Sering Dibaca'],
+                coverGradient: 'from-[#A62639] via-[#7A1827] to-[#1D0B10]',
+                accentLabel: 'UX DESIGN',
+                driveFileId: '1mN4pQ_DesignEveryday.epub',
+                pagesContent: [
+                    { chapter: 'Chapter 1 — Everyday Things', text: ['Desain yang baik jauh lebih sulit diperhatikan daripada desain yang buruk, karena desain yang baik menyatu dengan kebutuhan kita sehingga terasa alami.', 'Dua karakteristik terpenting adalah discoverability dan understanding.'] }
+                ]
+            },
+            {
+                id: 'bk-4',
+                title: 'Atomic Habits',
+                author: 'James Clear',
+                format: 'EPUB',
+                category: 'Kebiasaan',
+                totalPages: 320,
+                currentPage: 90,
+                lastRead: '5 hari lalu',
+                timeLeft: '3j 20m',
+                tags: ['Sedang Dibaca', 'Baru Ditambahkan'],
+                coverGradient: 'from-[#16655A] via-[#0E443C] to-[#0A1F1C]',
+                accentLabel: 'HABITS',
+                driveFileId: '1kL7jH_AtomicHabits.epub',
+                pagesContent: [
+                    { chapter: 'Bab 1 — Kebiasaan Kecil', text: ['Jika Anda bisa menjadi 1 persen lebih baik setiap hari selama satu tahun, Anda akan berakhir 37 kali lebih baik saat tahun berakhir.'] }
+                ]
+            },
+            {
+                id: 'bk-5',
+                title: 'Refactoring UI',
+                author: 'Wathan & Schoger',
+                format: 'PDF',
+                category: 'Desain',
+                totalPages: 252,
+                currentPage: 0,
+                lastRead: 'Belum pernah',
+                timeLeft: '4j 10m',
+                tags: ['Baru Ditambahkan', 'Belum Disentuh'],
+                coverGradient: 'from-[#3730A3] via-[#272275] to-[#100E2B]',
+                accentLabel: 'UI CRAFT',
+                driveFileId: '1pO3iU_RefactoringUI.pdf',
+                pagesContent: [
+                    { chapter: 'Starting from Scratch', text: ['Mulailah dari fitur, bukan dari tata letak. Gunakan hierarki visual lewat ukuran font, ketebalan, dan kontras—bukan sekadar menumpuk border.'] }
+                ]
+            },
+            {
+                id: 'bk-6',
+                title: 'Deep Work',
+                author: 'Cal Newport',
+                format: 'EPUB',
+                category: 'Produktivitas',
+                totalPages: 296,
+                currentPage: 0,
+                lastRead: 'Belum pernah',
+                timeLeft: '4j 50m',
+                tags: ['Belum Disentuh'],
+                coverGradient: 'from-[#334155] via-[#1E293B] to-[#0B0F19]',
+                accentLabel: 'FOCUS',
+                driveFileId: '1qW2eR_DeepWork.epub',
+                pagesContent: [
+                    { chapter: 'Rule #1 — Work Deeply', text: ['Kemampuan melakukan kerja mendalam semakin langka di saat yang sama ia menjadi semakin bernilai.'] }
+                ]
+            }
+        ];
+
+        let availableDriveFiles = [
+            { id: 'bk-new-1', title: 'Lean UX', author: 'Jeff Gothelf', format: 'PDF', size: '14.2 MB', category: 'Desain', totalPages: 216, coverGradient: 'from-[#0E7490] via-[#155E75] to-[#082F49]', accentLabel: 'PRODUCT', driveFileId: '1zX8cV_LeanUX_3rd.pdf', added: false },
+            { id: 'bk-new-2', title: 'Laut Bercerita', author: 'Leila S. Chudori', format: 'EPUB', size: '4.8 MB', category: 'Fiksi', totalPages: 379, coverGradient: 'from-[#1E3A8A] via-[#172554] to-[#090D16]', accentLabel: 'NOVEL', driveFileId: '1bN5mK_LautBercerita.epub', added: false },
+            { id: 'bk-new-3', title: 'The Pragmatic Programmer', author: 'Thomas & Hunt', format: 'PDF', size: '19.5 MB', category: 'Teknologi', totalPages: 352, coverGradient: 'from-[#B45309] via-[#78350F] to-[#1C1917]', accentLabel: 'CLASSIC', driveFileId: '1vB4nM_PragmaticProg.pdf', added: false }
+        ];
+
+        const highlights = [
+            { bookTitle: 'Filosofi Teras', author: 'Henry Manampiring', page: 112, accent: 'border-amber-400', quote: 'Sering kali kita lebih banyak menderita di dalam imajinasi sendiri daripada di dalam kenyataan.', note: 'Pengingat saat overthinking deadline proyek.', date: '2 jam lalu' },
+            { bookTitle: 'Designing Data-Intensive Applications', author: 'Martin Kleppmann', page: 184, accent: 'border-brand', quote: 'Reliabilitas berarti sistem tetap bekerja dengan benar meskipun terjadi kesalahan (faults).', note: 'Bagus untuk arsitektur metadata PustakaDrive.', date: 'Kemarin' },
+            { bookTitle: 'The Design of Everyday Things', author: 'Don Norman', page: 47, accent: 'border-emerald-500', quote: 'Desain yang baik jauh lebih sulit diperhatikan daripada desain yang buruk karena terasa alami.', note: 'Prinsip utama mode baca yang tenang.', date: '3 hari lalu' }
+        ];
+
+        // ============================================================
+        // 3. HELPERS & NAVIGATION
+        // ============================================================
+        function getProgress(book) {
+            return book.totalPages ? Math.min(100, Math.round((book.currentPage / book.totalPages) * 100)) : 0;
+        }
+
+        function showToast(msg) {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = 'pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 text-white text-[12px] font-medium shadow-lg fade-in';
+            t.innerHTML = `<span class="text-emerald-400">${icons.check}</span><span>${msg}</span>`;
+            c.appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.2s'; setTimeout(() => t.remove(), 220); }, 2500);
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+
+        function renderNav() {
+            const items = [
+                { id: 'beranda', label: 'Beranda', icon: icons.home },
+                { id: 'perpustakaan', label: 'Perpustakaan', icon: icons.library, badge: books.length },
+                { id: 'statistik', label: 'Statistik', icon: icons.stats },
+                { id: 'catatan', label: 'Catatan', icon: icons.notes },
+                { id: 'drive', label: 'Koneksi Drive', icon: icons.drive },
+            ];
+            document.getElementById('nav-links').innerHTML = items.map(it => {
+                const active = currentRoute === it.id;
+                return `
+                    <button onclick="navigate('${it.id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors ${active ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50 font-medium'}">
+                        <span class="${active ? 'text-slate-900' : 'text-slate-400'}">${it.icon}</span>
+                        <span>${it.label}</span>
+                        ${it.badge !== undefined ? `<span class="ml-auto text-[11px] font-medium text-slate-400">${it.badge}</span>` : ''}
+                    </button>`;
+            }).join('');
+        }
+
+        function navigate(route) {
+            currentRoute = route;
+            const titles = { beranda: 'Beranda', perpustakaan: 'Perpustakaan', statistik: 'Statistik Baca', catatan: 'Catatan & Highlight', drive: 'Koneksi Drive' };
+            document.getElementById('page-title').textContent = titles[route] || 'Beranda';
+            renderNav();
+            renderPage();
+            if (window.innerWidth < 1024) {
+                const sb = document.getElementById('sidebar');
+                if (!sb.classList.contains('-translate-x-full')) toggleSidebar();
+            }
+        }
+
+        function setShelfFilter(f) {
+            currentShelfFilter = f;
+            renderPage();
+        }
+
+        function renderCover(book, cls = 'aspect-[2/3]') {
+            return `
+                <div class="relative ${cls} w-full rounded-xl bg-gradient-to-br ${book.coverGradient} p-4 flex flex-col justify-between text-white shadow-book overflow-hidden select-none transition-transform duration-300 group-hover:-translate-y-1">
+                    <div class="absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/25 to-transparent pointer-events-none"></div>
+                    <div class="flex items-center justify-between text-[9px] font-semibold tracking-[0.12em] uppercase opacity-75">
+                        <span>${book.accentLabel}</span>
+                        <span>${book.format}</span>
+                    </div>
+                    <div class="my-auto py-2">
+                        <h4 class="font-display text-xl sm:text-[22px] leading-[1.08] line-clamp-3">${book.title}</h4>
+                        <p class="text-[11px] text-white/70 mt-2 line-clamp-1">${book.author}</p>
+                    </div>
+                    <div class="text-[10px] text-white/45 font-medium">PustakaDrive</div>
+                </div>`;
+        }
+
+        // ============================================================
+        // 4. PAGE RENDERERS
+        // ============================================================
+        function renderPage() {
+            const area = document.getElementById('content-area');
+            if (currentRoute === 'beranda') area.innerHTML = renderBeranda();
+            else if (currentRoute === 'perpustakaan') area.innerHTML = renderPerpustakaan();
+            else if (currentRoute === 'statistik') area.innerHTML = renderStatistik();
+            else if (currentRoute === 'catatan') area.innerHTML = renderCatatan();
+            else if (currentRoute === 'drive') area.innerHTML = renderDrive();
+        }
+
+        function renderBeranda() {
+            const continueBooks = books.filter(b => getProgress(b) > 0 && getProgress(b) < 100).slice(0, 2);
+            const filters = ['Semua', 'Sedang Dibaca', 'Sering Dibaca', 'Baru Ditambahkan', 'Belum Disentuh'];
+            const list = currentShelfFilter === 'Semua' ? books : books.filter(b => b.tags.includes(currentShelfFilter));
+
+            return `
+                <div class="space-y-10 fade-in">
+                    <!-- Quiet Editorial Hero -->
+                    <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div>
+                            <h2 class="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
+                                Ruang baca <span class="font-display italic font-normal text-4xl sm:text-5xl text-slate-700">tenang</span> milikmu.
+                            </h2>
+                            <p class="text-[13px] text-slate-500 mt-1.5">File fisik tersimpan aman di Google Drive (<span class="font-mono text-slate-700">drive.file</span>), progres tersinkron otomatis.</p>
+                        </div>
+                        <button onclick="navigate('drive')" class="self-start sm:self-auto inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-500 hover:text-slate-900 transition-colors">
+                            <span>Arsitektur Privasi</span> ${icons.arrowRight}
+                        </button>
+                    </section>
+
+                    <!-- Continue Reading Bento -->
+                    <section class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-[13px] font-semibold text-slate-900 uppercase tracking-[0.06em]">Lanjut Membaca</h3>
+                            <span class="text-[12px] text-slate-400">2 buku aktif</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${continueBooks.map(book => {
+                                const pct = getProgress(book);
+                                return `
+                                <div onclick="openReader('${book.id}')" class="group cursor-pointer bg-white rounded-2xl hairline shadow-card p-5 flex gap-5 hover:border-slate-300 transition-all">
+                                    <div class="w-24 sm:w-[104px] shrink-0">${renderCover(book)}</div>
+                                    <div class="flex-1 flex flex-col justify-between min-w-0 py-0.5">
+                                        <div>
+                                            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
+                                                <span class="font-medium text-brand">${book.category}</span>
+                                                <span>${book.lastRead}</span>
+                                            </div>
+                                            <h4 class="font-display text-2xl text-slate-900 leading-tight truncate">${book.title}</h4>
+                                            <p class="text-[12px] text-slate-500 mt-0.5">${book.author}</p>
+                                        </div>
+                                        <div class="space-y-2.5 mt-4">
+                                            <div class="flex items-center justify-between text-[11px]">
+                                                <span class="font-semibold text-slate-800">${pct}% selesai</span>
+                                                <span class="text-slate-400">${book.timeLeft} tersisa</span>
+                                            </div>
+                                            <div class="w-full h-1 rounded-full bg-slate-100 overflow-hidden">
+                                                <div class="h-full bg-brand rounded-full" style="width:${pct}%"></div>
+                                            </div>
+                                            <div class="flex items-center justify-between pt-1">
+                                                <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-900 group-hover:text-brand transition-colors">Buka Reader ${icons.arrowRight}</span>
+                                                <span class="text-[11px] font-mono text-slate-400">${book.currentPage}/${book.totalPages}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </section>
+
+                    <!-- Smart Shelves -->
+                    <section class="space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <h3 class="text-[13px] font-semibold text-slate-900 uppercase tracking-[0.06em]">Smart Shelves</h3>
+                            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                                ${filters.map(f => `
+                                    <button onclick="setShelfFilter('${f}')" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[12px] font-medium transition-all ${currentShelfFilter === f ? 'bg-slate-900 text-white' : 'bg-white hairline text-slate-500 hover:text-slate-900 hover:border-slate-300'}">${f}</button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+                            ${list.map(book => {
+                                const pct = getProgress(book);
+                                return `
+                                <div onclick="openReader('${book.id}')" class="group cursor-pointer">
+                                    ${renderCover(book)}
+                                    <div class="mt-3">
+                                        <h4 class="text-[13px] font-semibold text-slate-900 truncate group-hover:text-brand transition-colors">${book.title}</h4>
+                                        <p class="text-[11px] text-slate-500 truncate mt-0.5">${book.author}</p>
+                                        <div class="flex items-center gap-2 mt-2">
+                                            <div class="flex-1 h-1 rounded-full bg-slate-200/80 overflow-hidden">
+                                                <div class="h-full rounded-full ${pct === 100 ? 'bg-emerald-500' : 'bg-brand'}" style="width:${pct}%"></div>
+                                            </div>
+                                            <span class="text-[10px] font-medium text-slate-400">${pct}%</span>
+                                        </div>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </section>
+                </div>`;
+        }
+
+        function renderPerpustakaan() {
+            return `
+                <div class="space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 hairline-b">
+                        <div>
+                            <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Semua Koleksi <span class="font-display italic font-normal text-slate-400 ml-1">(${books.length})</span></h2>
+                            <p class="text-[13px] text-slate-500 mt-0.5">Terhubung langsung ke folder <span class="font-mono text-slate-700">PustakaDrive/</span></p>
+                        </div>
+                        <button onclick="openDrivePicker()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-brand text-white text-[12px] font-medium transition-colors">
+                            ${icons.plus} <span>Import dari Drive</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                        ${books.map(book => {
+                            const pct = getProgress(book);
+                            return `
+                            <div onclick="openReader('${book.id}')" class="group cursor-pointer">
+                                ${renderCover(book)}
+                                <div class="mt-3 space-y-1">
+                                    <h4 class="text-[13px] font-semibold text-slate-900 truncate group-hover:text-brand transition-colors">${book.title}</h4>
+                                    <p class="text-[11px] text-slate-500 truncate">${book.author}</p>
+                                    <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1">
+                                        <span>${pct === 100 ? 'Selesai' : pct === 0 ? 'Baru' : pct + '%'}</span>
+                                        <span>${book.totalPages} hal</span>
+                                    </div>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                        <button onclick="openDrivePicker()" class="aspect-[2/3] w-full rounded-xl border border-dashed border-slate-300 hover:border-brand hover:bg-brand-soft/50 flex flex-col items-center justify-center gap-2 text-slate-400 hover:text-brand transition-all">
+                            <span class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">${icons.plus}</span>
+                            <span class="text-[12px] font-medium">Tambah Ebook</span>
+                        </button>
+                    </div>
+                </div>`;
+        }
+
+        function renderStatistik() {
+            const palette = ['bg-slate-100', 'bg-sky-100', 'bg-sky-300', 'bg-brand', 'bg-slate-900'];
+            let cells = '';
+            for (let i = 0; i < 84; i++) {
+                const lvl = (i * 7 + (i % 5) * 3) % 10 > 3 ? ((i * 3) % 4) + 1 : 0;
+                cells += `<div class="w-3.5 h-3.5 rounded-[3px] ${palette[lvl]} hover:scale-125 transition-transform" title="Hari ke-${i + 1}"></div>`;
+            }
+            return `
+                <div class="space-y-6 fade-in">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-white p-6 rounded-2xl hairline shadow-card">
+                            <p class="text-[12px] font-medium text-slate-500">Reading Streak</p>
+                            <p class="text-4xl font-semibold tracking-tight text-slate-900 mt-3">14 <span class="font-display italic font-normal text-2xl text-slate-400">hari</span></p>
+                            <p class="text-[11px] text-emerald-600 font-medium mt-2">Rekor terbaik bulan ini</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl hairline shadow-card">
+                            <p class="text-[12px] font-medium text-slate-500">Halaman Terbaca</p>
+                            <p class="text-4xl font-semibold tracking-tight text-slate-900 mt-3">879 <span class="font-display italic font-normal text-2xl text-slate-400">hal</span></p>
+                            <p class="text-[11px] text-slate-400 mt-2">+142 minggu ini</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl hairline shadow-card">
+                            <p class="text-[12px] font-medium text-slate-500">Durasi Minggu Ini</p>
+                            <p class="text-4xl font-semibold tracking-tight text-slate-900 mt-3">6.5 <span class="font-display italic font-normal text-2xl text-slate-400">jam</span></p>
+                            <p class="text-[11px] text-slate-400 mt-2">Rata-rata 55 mnt / hari</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl hairline shadow-card">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                            <div>
+                                <h3 class="text-[14px] font-semibold text-slate-900">Heatmap Kebiasaan Baca</h3>
+                                <p class="text-[12px] text-slate-400 mt-0.5">12 minggu terakhir</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                <span>Sedikit</span>
+                                ${palette.map(c => `<span class="w-3 h-3 rounded-[3px] ${c}"></span>`).join('')}
+                                <span>Banyak</span>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto pb-1">
+                            <div class="grid grid-rows-7 grid-flow-col gap-1.5 w-max">${cells}</div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function renderCatatan() {
+            return `
+                <div class="space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 hairline-b">
+                        <div>
+                            <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Catatan & <span class="font-display italic font-normal text-slate-500">Highlight</span></h2>
+                            <p class="text-[13px] text-slate-500 mt-0.5">Tetap rapi meski file asli dipindah folder di Drive.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="showToast('Highlight disalin ke format Markdown (.md)')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hairline text-[12px] font-medium text-slate-700 hover:bg-slate-50">${icons.copy} Salin Markdown</button>
+                            <button onclick="showToast('Ekspor ke Notion berhasil (simulasi)')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-brand text-white text-[12px] font-medium transition-colors">Ekspor Notion</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${highlights.map(h => `
+                            <article class="bg-white p-6 rounded-2xl hairline shadow-card">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-[12px]">
+                                    <span class="font-semibold text-slate-900">${h.bookTitle} <span class="font-normal text-slate-400">· ${h.author}</span></span>
+                                    <span class="text-[11px] font-mono text-slate-400">Hal ${h.page} · ${h.date}</span>
+                                </div>
+                                <blockquote class="pl-4 border-l-2 ${h.accent} font-serif italic text-[16px] text-slate-800 leading-relaxed">"${h.quote}"</blockquote>
+                                <p class="mt-3 text-[12px] text-slate-500"><span class="font-medium text-slate-700">Catatan:</span> ${h.note}</p>
+                            </article>
+                        `).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function renderDrive() {
+            return `
+                <div class="space-y-6 fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-6 rounded-2xl hairline shadow-card">
+                            <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-600">Milik Anda 100%</span>
+                            <h3 class="text-lg font-semibold text-slate-900 mt-1">File Fisik di Google Drive</h3>
+                            <ul class="mt-4 space-y-2.5 text-[13px] text-slate-600">
+                                <li class="flex items-center gap-2"><span class="text-emerald-500">${icons.check}</span> PDF & EPUB asli tetap di folder <span class="font-mono text-[12px] bg-slate-100 px-1.5 py-0.5 rounded">PustakaDrive/</span></li>
+                                <li class="flex items-center gap-2"><span class="text-emerald-500">${icons.check}</span> Tidak diduplikasi ke server aplikasi</li>
+                                <li class="flex items-center gap-2"><span class="text-emerald-500">${icons.check}</span> Scope minimal <span class="font-mono text-[12px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">drive.file</span></li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl hairline shadow-card">
+                            <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand">Sinkronisasi Cepat</span>
+                            <h3 class="text-lg font-semibold text-slate-900 mt-1">Metadata di PustakaDrive</h3>
+                            <ul class="mt-4 space-y-2.5 text-[13px] text-slate-600">
+                                <li class="flex items-center gap-2"><span class="text-brand">${icons.check}</span> Hanya ID file Drive, judul & penulis</li>
+                                <li class="flex items-center gap-2"><span class="text-brand">${icons.check}</span> Posisi halaman terakhir & reading streak</li>
+                                <li class="flex items-center gap-2"><span class="text-brand">${icons.check}</span> Seluruh catatan & highlight pribadi</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl hairline shadow-card">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                            <div>
+                                <h3 class="text-[15px] font-semibold text-slate-900">Ruang Google Drive</h3>
+                                <p class="text-[12px] text-slate-500 mt-0.5">raka.aditya@gmail.com</p>
+                            </div>
+                            <button onclick="showToast('Koneksi folder PustakaDrive/ terverifikasi!')" class="px-3.5 py-1.5 rounded-lg hairline text-[12px] font-medium text-slate-700 hover:bg-slate-50 self-start">Verifikasi Koneksi</button>
+                        </div>
+                        <div class="flex justify-between text-[12px] mb-2">
+                            <span class="text-slate-600">Terpakai <strong>4.2 GB</strong> dari 15 GB</span>
+                            <span class="text-brand font-medium">PustakaDrive/: 186 MB</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden flex">
+                            <div class="h-full bg-slate-300" style="width: 24%"></div>
+                            <div class="h-full bg-brand" style="width: 4%"></div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // ============================================================
+        // 5. GOOGLE PICKER & READER VIEW
+        // ============================================================
+        function openDrivePicker() {
+            const m = document.getElementById('drive-picker-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            renderPickerFiles();
+        }
+        function closeDrivePicker() {
+            const m = document.getElementById('drive-picker-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        function renderPickerFiles() {
+            document.getElementById('picker-file-list').innerHTML = availableDriveFiles.map(f => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-xl hairline ${f.added ? 'bg-emerald-50/40 border-emerald-200/70' : 'hover:bg-slate-50'} transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">${icons.file}</div>
+                        <div class="min-w-0">
+                            <p class="text-[12px] font-semibold text-slate-900 truncate">${f.driveFileId}</p>
+                            <p class="text-[11px] text-slate-400">${f.title} · ${f.format} · ${f.size}</p>
+                        </div>
+                    </div>
+                    ${f.added
+                        ? `<span class="text-[11px] font-medium text-emerald-600 flex items-center gap-1">${icons.check} Added</span>`
+                        : `<button onclick="addBookFromDrive('${f.id}')" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-brand text-white text-[11px] font-medium transition-colors">Pilih</button>`}
+                </div>`).join('');
+        }
+        function addBookFromDrive(id) {
+            const f = availableDriveFiles.find(x => x.id === id);
+            if (!f || f.added) return;
+            f.added = true;
+            books.unshift({
+                id: f.id, title: f.title, author: f.author, format: f.format, category: f.category,
+                totalPages: f.totalPages, currentPage: 0, lastRead: 'Baru saja', timeLeft: '3j 30m',
+                tags: ['Baru Ditambahkan', 'Belum Disentuh'], coverGradient: f.coverGradient,
+                accentLabel: f.accentLabel, driveFileId: f.driveFileId,
+                pagesContent: [{ chapter: 'Bab 1 — Pengantar', text: [`Selamat membaca "${f.title}" oleh ${f.author}.`, 'File dimuat langsung dari Google Drive Anda, sementara posisi baca disinkronkan otomatis.'] }]
+            });
+            renderNav(); renderPickerFiles(); renderPage();
+            showToast(`"${f.title}" ditambahkan dari Drive`);
+        }
+
+        function openReader(id) {
+            activeBookId = id;
+            const b = books.find(x => x.id === id);
+            if (!b) return;
+            if (b.currentPage === 0) b.currentPage = 1;
+            const v = document.getElementById('reader-view');
+            v.classList.remove('hidden'); v.classList.add('flex');
+            updateReaderUI();
+        }
+        function closeReader() {
+            const v = document.getElementById('reader-view');
+            v.classList.add('hidden'); v.classList.remove('flex');
+            renderPage();
+        }
+        function updateReaderUI() {
+            const b = books.find(x => x.id === activeBookId);
+            if (!b) return;
+            const pct = getProgress(b);
+            document.getElementById('reader-book-title').textContent = b.title;
+            document.getElementById('reader-book-author').textContent = `${b.author} · ${b.format}`;
+            document.getElementById('reader-progress-bar').style.width = `${pct}%`;
+            document.getElementById('reader-page-info').textContent = `Hal ${b.currentPage} / ${b.totalPages} · ${pct}%`;
+            const sample = b.pagesContent[b.currentPage % b.pagesContent.length];
+            document.getElementById('reader-chapter').textContent = sample.chapter;
+            document.getElementById('reader-content').innerHTML = sample.text.map(p => `<p>${p}</p>`).join('');
+            document.getElementById('reader-canvas').style.fontSize = `${readerFontSize}px`;
+        }
+        function nextPage() {
+            const b = books.find(x => x.id === activeBookId);
+            if (b && b.currentPage < b.totalPages) { b.currentPage = Math.min(b.totalPages, b.currentPage + 5); b.lastRead = 'Baru saja'; updateReaderUI(); }
+        }
+        function prevPage() {
+            const b = books.find(x => x.id === activeBookId);
+            if (b && b.currentPage > 1) { b.currentPage = Math.max(1, b.currentPage - 5); updateReaderUI(); }
+        }
+        function changeFontSize(d) {
+            readerFontSize = Math.min(26, Math.max(14, readerFontSize + d));
+            document.getElementById('reader-canvas').style.fontSize = `${readerFontSize}px`;
+        }
+        function setReaderTheme(t) {
+            const v = document.getElementById('reader-view');
+            const h = document.getElementById('reader-header');
+            const f = document.getElementById('reader-footer');
+            if (t === 'light') {
+                v.className = 'fixed inset-0 z-50 flex flex-col transition-colors duration-300 bg-[#FAFAFB] text-slate-900';
+                h.className = 'h-14 px-4 sm:px-6 hairline-b flex items-center justify-between gap-4 transition-colors duration-300 bg-white/90 backdrop-blur';
+                f.className = 'h-16 px-4 sm:px-8 hairline-t transition-colors duration-300 bg-white/90 backdrop-blur flex items-center';
+            } else if (t === 'sepia') {
+                v.className = 'fixed inset-0 z-50 flex flex-col transition-colors duration-300 bg-[#F3EAD3] text-[#3B2F1E]';
+                h.className = 'h-14 px-4 sm:px-6 hairline-b flex items-center justify-between gap-4 transition-colors duration-300 bg-[#ECE0C4]/95 backdrop-blur';
+                f.className = 'h-16 px-4 sm:px-8 hairline-t transition-colors duration-300 bg-[#ECE0C4]/95 backdrop-blur flex items-center';
+            } else {
+                v.className = 'fixed inset-0 z-50 flex flex-col transition-colors duration-300 bg-[#14171A] text-slate-200';
+                h.className = 'h-14 px-4 sm:px-6 border-b border-slate-800 flex items-center justify-between gap-4 transition-colors duration-300 bg-[#1A1E23]/95 backdrop-blur';
+                f.className = 'h-16 px-4 sm:px-8 border-t border-slate-800 transition-colors duration-300 bg-[#1A1E23]/95 backdrop-blur flex items-center';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => navigate('beranda'));
+    </script>
+</body>
+</html>

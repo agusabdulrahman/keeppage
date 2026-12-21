@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PustakaDrive v2 — Mobile Prototype</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, Instrument Serif, Lora -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        display: ['Instrument Serif', 'Georgia', 'serif'],
+                        serif: ['Lora', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        canvas: '#FAFAFB',
+                        ink: '#0F172A',
+                        muted: '#64748B',
+                        brand: {
+                            DEFAULT: '#0D99FF',
+                            hover: '#0080DF',
+                            soft: '#EEF7FF',
+                        }
+                    },
+                    boxShadow: {
+                        subtle: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                        card: '0 4px 20px -4px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03)',
+                        book: '0 10px 24px -6px rgba(15, 23, 42, 0.22), 0 2px 6px rgba(15, 23, 42, 0.08), inset 2px 0 6px rgba(255, 255, 255, 0.22)',
+                        device: '0 30px 70px -20px rgba(15, 23, 42, 0.28), 0 0 0 10px #0F172A, 0 0 0 11px rgba(255,255,255,0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #EEF0F4;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Frame HP di layar desktop, full screen di mobile */
+        .mobile-frame {
+            width: 100%;
+            min-height: 100vh;
+            background: #FAFAFB;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        @media (min-width: 640px) {
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                padding: 24px 0;
+            }
+            .mobile-frame {
+                width: 393px;
+                height: 844px;
+                min-height: 844px;
+                border-radius: 46px;
+                overflow: hidden;
+                box-shadow: 0 30px 70px -20px rgba(15, 23, 42, 0.28), 0 0 0 10px #111827, 0 0 0 12px #E2E8F0;
+            }
+        }
+        .hairline { border: 1px solid rgba(15, 23, 42, 0.06); }
+        .hairline-b { border-bottom: 1px solid rgba(15, 23, 42, 0.06); }
+        .hairline-t { border-top: 1px solid rgba(15, 23, 42, 0.06); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .fade-in {
+            animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-brand-soft selection:text-brand">
+
+    <div class="mobile-frame">
+        <!-- Toast Notification -->
+        <div id="toast-container" class="absolute top-14 left-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- iOS Status Bar (Hanya dekoratif di frame desktop) -->
+        <div class="hidden sm:flex items-center justify-between px-7 pt-3.5 pb-1 bg-canvas shrink-0 select-none">
+            <span class="text-[12px] font-semibold text-slate-900 tracking-tight">09:41</span>
+            <div class="w-24 h-6 bg-slate-900 rounded-full"></div>
+            <div class="flex items-center gap-1.5 text-slate-900">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20c-4.4 0-8-3.6-8-8h2c0 3.3 2.7 6 6 6s6-2.7 6-6h2c0 4.4-3.6 8-8 8z" opacity=".2"/><path d="M2 17h3v3H2v-3zm5-4h3v7H7v-7zm5-4h3v11h-3V9zm5-4h3v15h-3V5z"/></svg>
+                <div class="w-5 h-2.5 rounded-[3px] border border-slate-900 p-[1px] flex items-center">
+                    <div class="w-full h-full bg-slate-900 rounded-[1px]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky App Header -->
+        <header class="px-5 pt-3 pb-3 bg-canvas/90 backdrop-blur-md hairline-b flex items-center justify-between shrink-0 z-20">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-subtle">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="header-title" class="text-[15px] font-semibold tracking-tight text-slate-900 leading-none">PustakaDrive</h1>
+                    <p id="header-sub" class="text-[10px] text-emerald-600 font-medium mt-0.5 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> drive.file · synced
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="openDrivePicker()" class="w-9 h-9 rounded-full bg-slate-900 hover:bg-brand text-white flex items-center justify-center shadow-subtle active:scale-95 transition-all" aria-label="Tambah dari Google Drive">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </button>
+        </header>
+
+        <!-- Scrollable Main Content -->
+        <main id="content-area" class="flex-1 overflow-y-auto no-scrollbar px-5 pt-5 pb-28"></main>
+
+        <!-- Bottom Navigation Bar (5 Tabs) -->
+        <nav class="absolute bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-lg hairline-t px-2 pt-2 pb-5 sm:pb-4">
+            <div id="bottom-nav" class="grid grid-cols-5 gap-1"></div>
+            <!-- Home Indicator Bar (Dekoratif) -->
+            <div class="hidden sm:flex justify-center mt-2.5">
+                <div class="w-32 h-1 rounded-full bg-slate-900/15"></div>
+            </div>
+        </nav>
+
+        <!-- ========================================== -->
+        <!-- BOTTOM SHEET: GOOGLE PICKER (drive.file)   -->
+        <!-- ========================================== -->
+        <div id="drive-picker-modal" class="absolute inset-0 z-50 hidden flex-col justify-end bg-slate-900/35 backdrop-blur-[2px]">
+            <div onclick="closeDrivePicker()" class="flex-1"></div>
+            <div class="bg-white rounded-t-3xl hairline-t shadow-2xl slide-up max-h-[80%] flex flex-col">
+                <div class="flex justify-center pt-2.5 pb-1">
+                    <div class="w-10 h-1 rounded-full bg-slate-200"></div>
+                </div>
+                <div class="px-5 py-3.5 hairline-b flex items-center justify-between">
+                    <div>
+                        <h3 class="text-[15px] font-semibold text-slate-900">Import dari Google Drive</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Scope <span class="font-mono text-emerald-600 font-medium">drive.file</span> · Hanya file pilihan</p>
+                    </div>
+                    <button onclick="closeDrivePicker()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+                <div class="px-5 py-2.5 bg-canvas hairline-b flex items-center gap-1.5 text-[11px] text-slate-500">
+                    <span>Drive Saya</span>
+                    <svg class="w-3 h-3 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                    <span class="font-mono font-medium text-slate-900 bg-white px-2 py-0.5 rounded hairline">PustakaDrive/</span>
+                </div>
+                <div id="picker-file-list" class="p-4 space-y-2.5 overflow-y-auto no-scrollbar"></div>
+                <div class="px-5 py-4 bg-canvas hairline-t text-center">
+                    <p class="text-[11px] text-slate-400">File fisik tetap aman 100% di Google Drive Anda.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- FULL-SCREEN MOBILE READER VIEW             -->
+        <!-- ========================================== -->
+        <div id="reader-view" class="absolute inset-0 z-50 hidden flex-col bg-[#FAFAFB] text-slate-900 transition-colors duration-300">
+            <!-- Reader Top Bar -->
+            <header id="reader-header" class="px-4 pt-3 sm:pt-10 pb-3 hairline-b flex items-center justify-between gap-2 bg-white/95 backdrop-blur transition-colors duration-300">
+                <button onclick="closeReader()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[12px] font-medium hover:bg-black/5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    <span>Tutup</span>
+                </button>
+                <div class="min-w-0 flex-1 text-center">
+                    <h3 id="reader-book-title" class="font-display text-[19px] leading-none truncate">Judul</h3>
+                    <p id="reader-book-author" class="text-[10px] opacity-55 truncate mt-0.5">Penulis</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="cycleReaderTheme()" id="reader-theme-btn" title="Ganti Tema" class="w-7 h-7 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[10px] font-semibold shadow-subtle"></button>
+                </div>
+            </header>
+
+            <!-- Reader Body -->
+            <div class="flex-1 overflow-y-auto no-scrollbar px-6 py-8">
+                <article id="reader-canvas" class="font-serif leading-[1.85]" style="font-size: 16.5px;">
+                    <p id="reader-chapter" class="text-[10px] font-sans font-semibold uppercase tracking-[0.14em] opacity-50 mb-3">Bab 1</p>
+                    <div id="reader-content" class="space-y-5"></div>
+                </article>
+            </div>
+
+            <!-- Reader Footer Controls -->
+            <footer id="reader-footer" class="px-5 pt-3 pb-6 sm:pb-5 hairline-t bg-white/95 backdrop-blur transition-colors duration-300 space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex-1">
+                        <div class="w-full h-1 rounded-full bg-black/10 overflow-hidden">
+                            <div id="reader-progress-bar" class="h-full bg-brand rounded-full transition-all duration-300" style="width: 45%"></div>
+                        </div>
+                        <p id="reader-page-info" class="text-[10px] font-sans font-medium opacity-60 mt-1.5">Hal 12 / 120 · 10%</p>
+                    </div>
+                    <div class="flex items-center bg-black/5 rounded-lg p-0.5 text-[11px] font-semibold shrink-0">
+                        <button onclick="changeFontSize(-1)" class="px-2 py-1 rounded-md hover:bg-black/10">A−</button>
+                        <button onclick="changeFontSize(1)" class="px-2 py-1 rounded-md hover:bg-black/10">A+</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="prevPage()" class="py-2.5 rounded-xl text-[12px] font-medium bg-black/5 hover:bg-black/10 transition-colors">← Sebelumnya</button>
+                    <button onclick="nextPage()" class="py-2.5 rounded-xl text-[12px] font-semibold bg-slate-900 hover:bg-brand text-white transition-colors">Berikutnya →</button>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. SINGLE-LINE MINIMAL SVG ICONS
+        // ============================================================
+        const icons = {
+            home: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+            library: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>`,
+            stats: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
+            notes: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>`,
+            drive: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>`,
+            check: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+            file: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+            plus: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`,
+            copy: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
+            arrowRight: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+        };
+
+        // ============================================================
+        // 2. DATA & STATE
+        // ============================================================
+        let currentRoute = 'beranda';
+        let currentShelfFilter = 'Semua';
+        let activeBookId = null;
+        let readerFontSize = 16.5;
+        let readerThemeIndex = 0; // 0: light, 1: sepia, 2: dark
+        const themes = ['light', 'sepia', 'dark'];
+
+        let books = [
+            {
+                id: 'bk-1', title: 'Filosofi Teras', author: 'Henry Manampiring', format: 'EPUB', category: 'Pengembangan Diri',
+                totalPages: 346, currentPage: 225, lastRead: '10 mnt lalu', timeLeft: '1j 40m',
+                tags: ['Sedang Dibaca', 'Sering Dibaca'],
+                coverGradient: 'from-[#9A4E2A] via-[#7A3519] to-[#26140D]', accentLabel: 'STOISISME',
+                driveFileId: '1aB2cD_FilosofiTeras.epub',
+                pagesContent: [
+                    { chapter: 'Bab 4 — Dikotomi Kendali', text: ['Prinsip paling fundamental dalam Stoisisme adalah membedakan antara hal-hal yang berada di dalam kendali kita dan hal-hal yang berada di luar kendali kita.', 'Sering kali kecemasan muncul bukan karena kejadian buruk itu sendiri, melainkan karena kita terlalu sibuk mengkhawatirkan opini orang lain atau masa lalu.', 'Dengan memfokuskan energi hanya pada pikiran, niat, dan tindakan sendiri, kita menciptakan ketenangan batin yang utuh.'] },
+                    { chapter: 'Bab 5 — Amor Fati', text: ['Amor Fati berarti mencintai takdir. Menerima realitas dengan lapang dada lalu memanfaatkannya sebagai bahan bakar untuk tumbuh.'] }
+                ]
+            },
+            {
+                id: 'bk-2', title: 'Designing Data-Intensive Apps', author: 'Martin Kleppmann', format: 'PDF', category: 'Teknologi',
+                totalPages: 611, currentPage: 196, lastRead: 'Kemarin', timeLeft: '6j 15m',
+                tags: ['Sedang Dibaca', 'Sering Dibaca'],
+                coverGradient: 'from-[#0F4C81] via-[#0B3154] to-[#081626]', accentLabel: 'ENGINEERING',
+                driveFileId: '1xY9zW_DDIA_Kleppmann.pdf',
+                pagesContent: [
+                    { chapter: 'Chapter 5 — Replication', text: ['Replikasi berarti menyimpan salinan data yang sama di beberapa mesin berbeda yang terhubung melalui jaringan.'] }
+                ]
+            },
+            {
+                id: 'bk-3', title: 'The Design of Everyday Things', author: 'Don Norman', format: 'EPUB', category: 'Desain',
+                totalPages: 368, currentPage: 368, lastRead: '3 hari lalu', timeLeft: 'Selesai',
+                tags: ['Sering Dibaca'],
+                coverGradient: 'from-[#A62639] via-[#7A1827] to-[#1D0B10]', accentLabel: 'UX DESIGN',
+                driveFileId: '1mN4pQ_DesignEveryday.epub',
+                pagesContent: [
+                    { chapter: 'Chapter 1 — Everyday Things', text: ['Desain yang baik jauh lebih sulit diperhatikan daripada desain yang buruk karena menyatu alami dengan kebutuhan kita.'] }
+                ]
+            },
+            {
+                id: 'bk-4', title: 'Atomic Habits', author: 'James Clear', format: 'EPUB', category: 'Kebiasaan',
+                totalPages: 320, currentPage: 90, lastRead: '5 hari lalu', timeLeft: '3j 20m',
+                tags: ['Sedang Dibaca', 'Baru Ditambahkan'],
+                coverGradient: 'from-[#16655A] via-[#0E443C] to-[#0A1F1C]', accentLabel: 'HABITS',
+                driveFileId: '1kL7jH_AtomicHabits.epub',
+                pagesContent: [
+                    { chapter: 'Bab 1 — Kebiasaan Kecil', text: ['Jika Anda bisa menjadi 1 persen lebih baik setiap hari selama satu tahun, Anda akan berakhir 37 kali lebih baik saat tahun berakhir.'] }
+                ]
+            },
+            {
+                id: 'bk-5', title: 'Refactoring UI', author: 'Wathan & Schoger', format: 'PDF', category: 'Desain',
+                totalPages: 252, currentPage: 0, lastRead: 'Belum pernah', timeLeft: '4j 10m',
+                tags: ['Baru Ditambahkan', 'Belum Disentuh'],
+                coverGradient: 'from-[#3730A3] via-[#272275] to-[#100E2B]', accentLabel: 'UI CRAFT',
+                driveFileId: '1pO3iU_RefactoringUI.pdf',
+                pagesContent: [
+                    { chapter: 'Starting from Scratch', text: ['Mulailah dari fitur, bukan tata letak. Gunakan hierarki visual lewat ukuran font, ketebalan, dan kontras.'] }
+                ]
+            },
+            {
+                id: 'bk-6', title: 'Deep Work', author: 'Cal Newport', format: 'EPUB', category: 'Produktivitas',
+                totalPages: 296, currentPage: 0, lastRead: 'Belum pernah', timeLeft: '4j 50m',
+                tags: ['Belum Disentuh'],
+                coverGradient: 'from-[#334155] via-[#1E293B] to-[#0B0F19]', accentLabel: 'FOCUS',
+                driveFileId: '1qW2eR_DeepWork.epub',
+                pagesContent: [
+                    { chapter: 'Rule #1 — Work Deeply', text: ['Kemampuan melakukan kerja mendalam semakin langka di saat yang sama ia menjadi semakin bernilai.'] }
+                ]
+            }
+        ];
+
+        let availableDriveFiles = [
+            { id: 'bk-new-1', title: 'Lean UX', author: 'Jeff Gothelf', format: 'PDF', size: '14.2 MB', category: 'Desain', totalPages: 216, coverGradient: 'from-[#0E7490] via-[#155E75] to-[#082F49]', accentLabel: 'PRODUCT', driveFileId: '1zX8cV_LeanUX_3rd.pdf', added: false },
+            { id: 'bk-new-2', title: 'Laut Bercerita', author: 'Leila S. Chudori', format: 'EPUB', size: '4.8 MB', category: 'Fiksi', totalPages: 379, coverGradient: 'from-[#1E3A8A] via-[#172554] to-[#090D16]', accentLabel: 'NOVEL', driveFileId: '1bN5mK_LautBercerita.epub', added: false },
+            { id: 'bk-new-3', title: 'The Pragmatic Programmer', author: 'Thomas & Hunt', format: 'PDF', size: '19.5 MB', category: 'Teknologi', totalPages: 352, coverGradient: 'from-[#B45309] via-[#78350F] to-[#1C1917]', accentLabel: 'CLASSIC', driveFileId: '1vB4nM_PragmaticProg.pdf', added: false }
+        ];
+
+        const highlights = [
+            { bookTitle: 'Filosofi Teras', author: 'Henry Manampiring', page: 112, accent: 'border-amber-400', quote: 'Sering kali kita lebih banyak menderita di dalam imajinasi sendiri daripada di dalam kenyataan.', note: 'Pengingat saat overthinking deadline.', date: '2 jam lalu' },
+            { bookTitle: 'Designing Data-Intensive Apps', author: 'Martin Kleppmann', page: 184, accent: 'border-brand', quote: 'Reliabilitas berarti sistem tetap bekerja dengan benar meskipun terjadi kesalahan (faults).', note: 'Bagus untuk arsitektur PustakaDrive.', date: 'Kemarin' },
+            { bookTitle: 'The Design of Everyday Things', author: 'Don Norman', page: 47, accent: 'border-emerald-500', quote: 'Desain yang baik jauh lebih sulit diperhatikan daripada desain yang buruk karena terasa alami.', note: 'Prinsip mode baca tenang.', date: '3 hari lalu' }
+        ];
+
+        // ============================================================
+        // 3. HELPERS & RENDERERS
+        // ============================================================
+        function getProgress(b) {
+            return b.totalPages ? Math.min(100, Math.round((b.currentPage / b.totalPages) * 100)) : 0;
+        }
+
+        function showToast(msg) {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = 'flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-900/95 backdrop-blur text-white text-[12px] font-medium shadow-xl fade-in';
+            t.innerHTML = `<span class="text-emerald-400">${icons.check}</span><span>${msg}</span>`;
+            c.appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.2s'; setTimeout(() => t.remove(), 220); }, 2300);
+        }
+
+        function renderBottomNav() {
+            const tabs = [
+                { id: 'beranda', label: 'Beranda', icon: icons.home },
+                { id: 'perpustakaan', label: 'Rak', icon: icons.library },
+                { id: 'statistik', label: 'Statistik', icon: icons.stats },
+                { id: 'catatan', label: 'Catatan', icon: icons.notes },
+                { id: 'drive', label: 'Drive', icon: icons.drive },
+            ];
+            document.getElementById('bottom-nav').innerHTML = tabs.map(t => {
+                const active = currentRoute === t.id;
+                return `
+                    <button onclick="navigate('${t.id}')" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors ${active ? 'text-slate-900' : 'text-slate-400'}">
+                        <span class="relative">${t.icon}${active ? '<span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-brand"></span>' : ''}</span>
+                        <span class="text-[10px] ${active ? 'font-semibold' : 'font-medium'}">${t.label}</span>
+                    </button>`;
+            }).join('');
+        }
+
+        function navigate(route) {
+            currentRoute = route;
+            const titles = {
+                beranda: 'PustakaDrive',
+                perpustakaan: 'Perpustakaan',
+                statistik: 'Statistik Baca',
+                catatan: 'Catatan',
+                drive: 'Koneksi Drive'
+            };
+            document.getElementById('header-title').textContent = titles[route] || 'PustakaDrive';
+            renderBottomNav();
+            renderPage();
+            document.getElementById('content-area').scrollTop = 0;
+        }
+
+        function setShelfFilter(f) {
+            currentShelfFilter = f;
+            renderPage();
+        }
+
+        function renderCover(book, cls = 'aspect-[2/3]') {
+            return `
+                <div class="relative ${cls} w-full rounded-xl bg-gradient-to-br ${book.coverGradient} p-3 flex flex-col justify-between text-white shadow-book overflow-hidden select-none active:scale-[0.98] transition-transform">
+                    <div class="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-r from-black/25 to-transparent pointer-events-none"></div>
+                    <div class="flex items-center justify-between text-[8px] font-semibold tracking-[0.1em] uppercase opacity-75">
+                        <span>${book.accentLabel}</span>
+                        <span>${book.format}</span>
+                    </div>
+                    <div class="my-auto py-1">
+                        <h4 class="font-display text-[17px] leading-[1.08] line-clamp-3">${book.title}</h4>
+                        <p class="text-[9.5px] text-white/70 mt-1 line-clamp-1">${book.author}</p>
+                    </div>
+                    <div class="text-[8.5px] text-white/45 font-medium">PustakaDrive</div>
+                </div>`;
+        }
+
+        function renderPage() {
+            const area = document.getElementById('content-area');
+            if (currentRoute === 'beranda') area.innerHTML = renderBeranda();
+            else if (currentRoute === 'perpustakaan') area.innerHTML = renderPerpustakaan();
+            else if (currentRoute === 'statistik') area.innerHTML = renderStatistik();
+            else if (currentRoute === 'catatan') area.innerHTML = renderCatatan();
+            else if (currentRoute === 'drive') area.innerHTML = renderDrive();
+        }
+
+        function renderBeranda() {
+            const heroBook = books.find(b => getProgress(b) > 0 && getProgress(b) < 100) || books[0];
+            const pct = getProgress(heroBook);
+            const filters = ['Semua', 'Sedang Dibaca', 'Sering Dibaca', 'Belum Disentuh'];
+            const list = currentShelfFilter === 'Semua' ? books : books.filter(b => b.tags.includes(currentShelfFilter));
+
+            return `
+                <div class="space-y-6 fade-in">
+                    <!-- Editorial Greeting -->
+                    <div>
+                        <h2 class="text-[26px] font-semibold tracking-tight text-slate-900 leading-tight">
+                            Ruang baca <span class="font-display italic font-normal text-[31px] text-slate-600">tenang</span>
+                        </h2>
+                        <p class="text-[12px] text-slate-500 mt-0.5">File aman di Drive pribadimu, progres tersinkron.</p>
+                    </div>
+
+                    <!-- Primary Continue Reading Card -->
+                    <section onclick="openReader('${heroBook.id}')" class="bg-white rounded-2xl hairline shadow-card p-4 flex gap-4 cursor-pointer active:scale-[0.99] transition-transform">
+                        <div class="w-[84px] shrink-0">${renderCover(heroBook)}</div>
+                        <div class="flex-1 flex flex-col justify-between min-w-0 py-0.5">
+                            <div>
+                                <div class="flex items-center justify-between text-[10px] mb-1">
+                                    <span class="font-semibold text-brand">${heroBook.category}</span>
+                                    <span class="text-slate-400">${heroBook.lastRead}</span>
+                                </div>
+                                <h3 class="font-display text-[22px] text-slate-900 leading-tight truncate">${heroBook.title}</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${heroBook.author}</p>
+                            </div>
+                            <div class="space-y-2 mt-3">
+                                <div class="flex items-center justify-between text-[10.5px]">
+                                    <span class="font-semibold text-slate-800">${pct}% selesai</span>
+                                    <span class="text-slate-400">${heroBook.timeLeft} tersisa</span>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full bg-brand rounded-full" style="width:${pct}%"></div>
+                                </div>
+                                <div class="flex items-center justify-between pt-0.5">
+                                    <span class="inline-flex items-center gap-1 text-[11.5px] font-semibold text-slate-900">Lanjut Baca ${icons.arrowRight}</span>
+                                    <span class="text-[10px] font-mono text-slate-400">${heroBook.currentPage}/${heroBook.totalPages}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Smart Shelves Filter Pills -->
+                    <section class="space-y-3.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-[11.5px] font-semibold text-slate-900 uppercase tracking-[0.08em]">Smart Shelves</h3>
+                            <span class="text-[11px] text-slate-400">${list.length} buku</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
+                            ${filters.map(f => `
+                                <button onclick="setShelfFilter('${f}')" class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-[11.5px] font-medium transition-all ${currentShelfFilter === f ? 'bg-slate-900 text-white' : 'bg-white hairline text-slate-500'}">${f}</button>
+                            `).join('')}
+                        </div>
+
+                        <!-- 2-Column Mobile Book Grid -->
+                        <div class="grid grid-cols-2 gap-4">
+                            ${list.map(b => {
+                                const p = getProgress(b);
+                                return `
+                                <div onclick="openReader('${b.id}')" class="cursor-pointer">
+                                    ${renderCover(b)}
+                                    <div class="mt-2.5">
+                                        <h4 class="text-[12.5px] font-semibold text-slate-900 truncate">${b.title}</h4>
+                                        <p class="text-[10.5px] text-slate-500 truncate mt-0.5">${b.author}</p>
+                                        <div class="flex items-center gap-2 mt-1.5">
+                                            <div class="flex-1 h-1 rounded-full bg-slate-200/80 overflow-hidden">
+                                                <div class="h-full rounded-full ${p === 100 ? 'bg-emerald-500' : 'bg-brand'}" style="width:${p}%"></div>
+                                            </div>
+                                            <span class="text-[9.5px] font-medium text-slate-400">${p}%</span>
+                                        </div>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </section>
+                </div>`;
+        }
+
+        function renderPerpustakaan() {
+            return `
+                <div class="space-y-5 fade-in">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[12px] text-slate-500">${books.length} ebook di <span class="font-mono text-slate-700">PustakaDrive/</span></p>
+                        <button onclick="openDrivePicker()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-medium">
+                            ${icons.plus} <span>Import</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        ${books.map(b => {
+                            const p = getProgress(b);
+                            return `
+                            <div onclick="openReader('${b.id}')" class="cursor-pointer">
+                                ${renderCover(b)}
+                                <div class="mt-2.5">
+                                    <h4 class="text-[12.5px] font-semibold text-slate-900 truncate">${b.title}</h4>
+                                    <div class="flex items-center justify-between text-[10px] text-slate-400 mt-0.5">
+                                        <span>${p === 100 ? 'Selesai' : p === 0 ? 'Baru' : p + '%'}</span>
+                                        <span>${b.totalPages} hal</span>
+                                    </div>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function renderStatistik() {
+            const palette = ['bg-slate-100', 'bg-sky-100', 'bg-sky-300', 'bg-brand', 'bg-slate-900'];
+            let cells = '';
+            for (let i = 0; i < 63; i++) {
+                const lvl = (i * 7 + (i % 5) * 3) % 10 > 3 ? ((i * 3) % 4) + 1 : 0;
+                cells += `<div class="w-4 h-4 rounded-[4px] ${palette[lvl]}"></div>`;
+            }
+            return `
+                <div class="space-y-4 fade-in">
+                    <div class="bg-white p-5 rounded-2xl hairline shadow-card">
+                        <p class="text-[11px] font-medium text-slate-500">Reading Streak</p>
+                        <p class="text-4xl font-semibold tracking-tight text-slate-900 mt-1.5">14 <span class="font-display italic font-normal text-2xl text-slate-400">hari</span></p>
+                        <p class="text-[11px] text-emerald-600 font-medium mt-1">Rekor terbaik bulan ini</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white p-4 rounded-2xl hairline shadow-card">
+                            <p class="text-[11px] text-slate-500">Halaman</p>
+                            <p class="text-2xl font-semibold text-slate-900 mt-1">879</p>
+                            <p class="text-[10px] text-slate-400 mt-0.5">+142 minggu ini</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl hairline shadow-card">
+                            <p class="text-[11px] text-slate-500">Durasi</p>
+                            <p class="text-2xl font-semibold text-slate-900 mt-1">6.5 <span class="text-xs font-normal text-slate-400">jam</span></p>
+                            <p class="text-[10px] text-slate-400 mt-0.5">55 mnt / hari</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl hairline shadow-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-[13px] font-semibold text-slate-900">Heatmap 9 Minggu</h3>
+                            <span class="text-[10px] text-slate-400">Otomatis</span>
+                        </div>
+                        <div class="grid grid-cols-9 gap-1.5 justify-items-center">${cells}</div>
+                    </div>
+                </div>`;
+        }
+
+        function renderCatatan() {
+            return `
+                <div class="space-y-4 fade-in">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[12px] text-slate-500">${highlights.length} highlight tersimpan</p>
+                        <button onclick="showToast('Highlight disalin (.md)')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hairline text-[11px] font-medium text-slate-700">
+                            ${icons.copy} <span>Salin .md</span>
+                        </button>
+                    </div>
+                    <div class="space-y-3">
+                        ${highlights.map(h => `
+                            <article class="bg-white p-4 rounded-2xl hairline shadow-card">
+                                <div class="flex items-center justify-between text-[11px] mb-2">
+                                    <span class="font-semibold text-slate-900 truncate pr-2">${h.bookTitle}</span>
+                                    <span class="text-[10px] font-mono text-slate-400 shrink-0">Hal ${h.page}</span>
+                                </div>
+                                <blockquote class="pl-3 border-l-2 ${h.accent} font-serif italic text-[13.5px] text-slate-800 leading-relaxed">"${h.quote}"</blockquote>
+                                <p class="mt-2.5 text-[11px] text-slate-500">${h.note}</p>
+                            </article>
+                        `).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function renderDrive() {
+            return `
+                <div class="space-y-4 fade-in">
+                    <div class="bg-white p-5 rounded-2xl hairline shadow-card">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-600">BYOS Architecture</p>
+                                <h3 class="text-[15px] font-semibold text-slate-900 mt-0.5">Google Drive Terhubung</h3>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-mono font-semibold">drive.file</span>
+                        </div>
+                        <p class="text-[12px] text-slate-500 leading-relaxed">File fisik PDF & EPUB 100% berada di folder <span class="font-mono text-slate-800">PustakaDrive/</span>. Aplikasi hanya menyimpan ID file, posisi halaman terakhir, dan catatan.</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl hairline shadow-card space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="text-[13px] font-semibold text-slate-900">Ruang Penyimpanan</h4>
+                                <p class="text-[11px] text-slate-400">raka.aditya@gmail.com</p>
+                            </div>
+                            <span class="text-[11px] font-semibold text-brand">186 MB</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden flex">
+                            <div class="h-full bg-slate-300" style="width: 24%"></div>
+                            <div class="h-full bg-brand" style="width: 5%"></div>
+                        </div>
+                        <div class="flex justify-between text-[10.5px] text-slate-500">
+                            <span>4.2 GB terpakai</span>
+                            <span>15 GB total</span>
+                        </div>
+                    </div>
+
+                    <button onclick="showToast('Koneksi Drive terverifikasi!')" class="w-full py-3 rounded-xl bg-white hairline text-[12.5px] font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.99] transition-all">
+                        Verifikasi Ulang Koneksi
+                    </button>
+                </div>`;
+        }
+
+        // ============================================================
+        // 4. PICKER & READER LOGIC
+        // ============================================================
+        function openDrivePicker() {
+            const m = document.getElementById('drive-picker-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            renderPickerFiles();
+        }
+        function closeDrivePicker() {
+            const m = document.getElementById('drive-picker-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        function renderPickerFiles() {
+            document.getElementById('picker-file-list').innerHTML = availableDriveFiles.map(f => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-2xl hairline ${f.added ? 'bg-emerald-50/40 border-emerald-200/70' : 'bg-white'}">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">${icons.file}</div>
+                        <div class="min-w-0">
+                            <p class="text-[12px] font-semibold text-slate-900 truncate">${f.driveFileId}</p>
+                            <p class="text-[10.5px] text-slate-400">${f.title} · ${f.format} · ${f.size}</p>
+                        </div>
+                    </div>
+                    ${f.added
+                        ? `<span class="text-[11px] font-medium text-emerald-600 shrink-0">Added</span>`
+                        : `<button onclick="addBookFromDrive('${f.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-medium shrink-0">Pilih</button>`}
+                </div>`).join('');
+        }
+        function addBookFromDrive(id) {
+            const f = availableDriveFiles.find(x => x.id === id);
+            if (!f || f.added) return;
+            f.added = true;
+            books.unshift({
+                id: f.id, title: f.title, author: f.author, format: f.format, category: f.category,
+                totalPages: f.totalPages, currentPage: 0, lastRead: 'Baru saja', timeLeft: '3j 30m',
+                tags: ['Baru Ditambahkan', 'Belum Disentuh'], coverGradient: f.coverGradient,
+                accentLabel: f.accentLabel, driveFileId: f.driveFileId,
+                pagesContent: [{ chapter: 'Bab 1 — Pengantar', text: [`Selamat membaca "${f.title}" oleh ${f.author}.`, 'File dimuat langsung dari Google Drive Anda, sementara posisi baca disinkronkan otomatis.'] }]
+            });
+            renderPickerFiles(); renderPage();
+            showToast(`"${f.title}" ditambahkan`);
+        }
+
+        function openReader(id) {
+            activeBookId = id;
+            const b = books.find(x => x.id === id);
+            if (!b) return;
+            if (b.currentPage === 0) b.currentPage = 1;
+            const v = document.getElementById('reader-view');
+            v.classList.remove('hidden'); v.classList.add('flex');
+            applyReaderTheme();
+            updateReaderUI();
+        }
+        function closeReader() {
+            const v = document.getElementById('reader-view');
+            v.classList.add('hidden'); v.classList.remove('flex');
+            renderPage();
+        }
+        function updateReaderUI() {
+            const b = books.find(x => x.id === activeBookId);
+            if (!b) return;
+            const p = getProgress(b);
+            document.getElementById('reader-book-title').textContent = b.title;
+            document.getElementById('reader-book-author').textContent = `${b.author} · ${b.format}`;
+            document.getElementById('reader-progress-bar').style.width = `${p}%`;
+            document.getElementById('reader-page-info').textContent = `Hal ${b.currentPage} / ${b.totalPages} · ${p}%`;
+            const sample = b.pagesContent[b.currentPage % b.pagesContent.length];
+            document.getElementById('reader-chapter').textContent = sample.chapter;
+            document.getElementById('reader-content').innerHTML = sample.text.map(txt => `<p>${txt}</p>`).join('');
+            document.getElementById('reader-canvas').style.fontSize = `${readerFontSize}px`;
+        }
+        function nextPage() {
+            const b = books.find(x => x.id === activeBookId);
+            if (b && b.currentPage < b.totalPages) { b.currentPage = Math.min(b.totalPages, b.currentPage + 5); b.lastRead = 'Baru saja'; updateReaderUI(); }
+        }
+        function prevPage() {
+            const b = books.find(x => x.id === activeBookId);
+            if (b && b.currentPage > 1) { b.currentPage = Math.max(1, b.currentPage - 5); updateReaderUI(); }
+        }
+        function changeFontSize(d) {
+            readerFontSize = Math.min(23, Math.max(14, readerFontSize + d));
+            document.getElementById('reader-canvas').style.fontSize = `${readerFontSize}px`;
+        }
+        function cycleReaderTheme() {
+            readerThemeIndex = (readerThemeIndex + 1) % themes.length;
+            applyReaderTheme();
+        }
+        function applyReaderTheme() {
+            const t = themes[readerThemeIndex];
+            const v = document.getElementById('reader-view');
+            const h = document.getElementById('reader-header');
+            const f = document.getElementById('reader-footer');
+            const btn = document.getElementById('reader-theme-btn');
+            if (t === 'light') {
+                v.className = 'absolute inset-0 z-50 flex flex-col bg-[#FAFAFB] text-slate-900 transition-colors duration-300';
+                h.className = 'px-4 pt-3 sm:pt-10 pb-3 hairline-b flex items-center justify-between gap-2 bg-white/95 backdrop-blur transition-colors duration-300';
+                f.className = 'px-5 pt-3 pb-6 sm:pb-5 hairline-t bg-white/95 backdrop-blur transition-colors duration-300 space-y-3';
+                btn.className = 'w-7 h-7 rounded-full border border-slate-300 bg-white flex items-center justify-center shadow-subtle';
+            } else if (t === 'sepia') {
+                v.className = 'absolute inset-0 z-50 flex flex-col bg-[#F3EAD3] text-[#3B2F1E] transition-colors duration-300';
+                h.className = 'px-4 pt-3 sm:pt-10 pb-3 hairline-b flex items-center justify-between gap-2 bg-[#ECE0C4]/95 backdrop-blur transition-colors duration-300';
+                f.className = 'px-5 pt-3 pb-6 sm:pb-5 hairline-t bg-[#ECE0C4]/95 backdrop-blur transition-colors duration-300 space-y-3';
+                btn.className = 'w-7 h-7 rounded-full border border-[#D8CBB0] bg-[#F3EAD3] flex items-center justify-center shadow-subtle';
+            } else {
+                v.className = 'absolute inset-0 z-50 flex flex-col bg-[#14171A] text-slate-200 transition-colors duration-300';
+                h.className = 'px-4 pt-3 sm:pt-10 pb-3 border-b border-slate-800 flex items-center justify-between gap-2 bg-[#1A1E23]/95 backdrop-blur transition-colors duration-300';
+                f.className = 'px-5 pt-3 pb-6 sm:pb-5 border-t border-slate-800 bg-[#1A1E23]/95 backdrop-blur transition-colors duration-300 space-y-3';
+                btn.className = 'w-7 h-7 rounded-full border border-slate-600 bg-[#181B1F] flex items-center justify-center shadow-subtle';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => navigate('beranda'));
+    </script>
+</body>
+</html>

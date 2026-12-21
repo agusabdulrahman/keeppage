@@ -43,3 +43,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Secrets
+.env
+.env.*
+
+# Skill symlinks (recreate with: npx skills add supabase/agent-skills)
+.claude/skills/
+
+# Local build config (copy from config/supabase.example.json)
+config/supabase.json

@@ -9,6 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  google_fonts: ^8.2.1
+  http: ^1.7.0
+  pdfrx: ^2.4.7
+  supabase_flutter: ^2.18.5
 
 dev_dependencies:
   flutter_test:
