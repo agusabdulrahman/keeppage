@@ -20,6 +20,7 @@ import '../pages/other_pages.dart';
 import '../pages/pdf_reader_page.dart';
 import '../pages/reader_page.dart';
 import '../widgets/drive_picker.dart';
+import '../widgets/legal_links.dart';
 import 'env.dart';
 import 'theme.dart';
 
@@ -880,6 +881,10 @@ class _Sidebar extends StatelessWidget {
                     active: false,
                     onTap: () => onShelf(label),
                   ),
+                const Padding(
+                  padding: EdgeInsets.only(left: 12, top: 28),
+                  child: LegalLinks(),
+                ),
               ],
             ),
           ),

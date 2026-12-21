@@ -7,6 +7,7 @@ import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../data/reading_stats.dart';
 import '../widgets/common.dart';
+import '../widgets/legal_links.dart';
 
 /// Lays children in [columns] equal columns when [wide], else stacks them.
 class _ResponsiveRow extends StatelessWidget {
@@ -655,6 +656,8 @@ class DrivePage extends StatelessWidget {
             ),
           ),
         ],
+        const SizedBox(height: 12),
+        LegalLinks(center: !wide),
       ],
     );
   }
@@ -737,6 +740,8 @@ class _ConnectDriveCard extends StatelessWidget {
                 'Akses: drive.file — bukan seluruh isi Drive.',
                 style: AppFonts.sans(size: 11, color: AppColors.subtle),
               ),
+              const SizedBox(height: 6),
+              const LegalLinks(),
             ],
           ),
         ),
