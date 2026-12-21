@@ -91,6 +91,17 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   /// Bumped to clear the selection (new SelectionArea).
   int _selectionEpoch = 0;
 
+  /// The selection captured when the Highlight button is pressed. On web a
+  /// click outside the text can clear the selection before the tap ends.
+  String? _pendingQuote;
+
+  /// The Highlight button must not take focus: the text area clears its
+  /// selection when it loses focus.
+  final FocusNode _buttonFocus = FocusNode(
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
   void _onSelection(String text) {
     final t = text.trim();
     if (t != _selection) setState(() => _selection = t);
@@ -98,20 +109,30 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   Future<void> _highlight() async {
     final save = widget.onHighlight;
-    final quote = _selection;
-    if (save == null || quote.isEmpty) return;
+    final quote = _pendingQuote ?? _selection;
+    if (save == null || quote.isEmpty) {
+      setState(() => _pendingQuote = null);
+      return;
+    }
     final choice = await showHighlightSheet(context, quote: quote);
-    if (choice == null || !mounted) return;
+    if (!mounted) return;
+    if (choice == null) {
+      setState(() => _pendingQuote = null);
+      return;
+    }
     try {
       await save(quote, choice, _pos.chapter + 1, _pos.toString());
       if (!mounted) return;
       setState(() {
+        _pendingQuote = null;
         _selection = '';
         _selectionEpoch++;
       });
       showAppToast(context, 'Highlight disimpan');
     } on Exception catch (e) {
-      if (mounted) showAppToast(context, 'Gagal menyimpan highlight: $e');
+      if (!mounted) return;
+      setState(() => _pendingQuote = null);
+      showAppToast(context, 'Gagal menyimpan highlight: $e');
     }
   }
 
@@ -148,6 +169,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
       _save();
     }
     _scroll.dispose();
+    _buttonFocus.dispose();
     super.dispose();
   }
 
@@ -228,7 +250,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                       final epub = snap.data;
                       if (epub == null) return ReaderLoadingView(colors: c);
                       final canHighlight =
-                          widget.onHighlight != null && _selection.isNotEmpty;
+                          widget.onHighlight != null &&
+                          (_selection.isNotEmpty || _pendingQuote != null);
                       return Stack(
                         children: [
                           _ChapterView(
@@ -246,21 +269,30 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                               right: 0,
                               bottom: 16,
                               child: Center(
-                                child: FilledButton.icon(
-                                  key: const Key('epub-highlight'),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.ink,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 18,
-                                      vertical: 12,
+                                child: Listener(
+                                  // Runs before focus or selection changes.
+                                  onPointerDown: (_) {
+                                    if (_selection.isNotEmpty) {
+                                      _pendingQuote = _selection;
+                                    }
+                                  },
+                                  child: FilledButton.icon(
+                                    key: const Key('epub-highlight'),
+                                    focusNode: _buttonFocus,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.ink,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 18,
+                                        vertical: 12,
+                                      ),
                                     ),
+                                    onPressed: _highlight,
+                                    icon: const Icon(
+                                      Icons.border_color_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Highlight'),
                                   ),
-                                  onPressed: _highlight,
-                                  icon: const Icon(
-                                    Icons.border_color_rounded,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Highlight'),
                                 ),
                               ),
                             ),

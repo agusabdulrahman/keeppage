@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pustakadrive/app/theme.dart';
@@ -146,12 +147,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('epub-highlight')), findsNothing);
 
-    // Long press selects a word (mobile gesture).
-    await tester.longPress(find.text('Isi bab satu.'));
+    // Select with a mouse drag across the paragraph, as on web.
+    final text = find.text('Isi bab satu.');
+    final drag = await tester.startGesture(
+      tester.getTopLeft(text) + const Offset(1, 5),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await drag.moveTo(tester.getBottomRight(text) - const Offset(1, 5));
+    await tester.pump();
+    await drag.up();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('epub-highlight')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('epub-highlight')));
+    // Click the button with the mouse: the selection must survive it.
+    await tester.tap(
+      find.byKey(const Key('epub-highlight')),
+      kind: PointerDeviceKind.mouse,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('highlight-color-blue')));
     await tester.enterText(find.byKey(const Key('highlight-note')), 'Ingat');
@@ -160,7 +173,7 @@ void main() {
 
     expect(saved, hasLength(1));
     final parts = saved.single.split('|');
-    expect('Isi bab satu.'.contains(parts[0]), isTrue);
+    expect(parts[0], 'Isi bab satu.');
     expect(parts.sublist(1, 4), ['blue', 'Ingat', '1']);
     expect(parts[4], startsWith('0:'));
     expect(find.text('Highlight disimpan'), findsOneWidget);
