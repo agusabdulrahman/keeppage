@@ -24,6 +24,8 @@ class Book {
     required this.driveFileId,
     required this.pages,
     this.isRemote = false,
+    this.lastEpubCfi,
+    this.progressPercent,
   });
 
   final String id;
@@ -45,7 +47,15 @@ class Book {
   /// the built-in sample books.
   final bool isRemote;
 
+  /// EPUB position as "chapterIndex:scrollFraction", e.g. "3:0.42".
+  String? lastEpubCfi;
+
+  /// Exact progress (0–100) when pages alone are too coarse (EPUB chapters).
+  double? progressPercent;
+
   int get progress {
+    final exact = progressPercent;
+    if (exact != null) return exact.round().clamp(0, 100);
     if (totalPages == 0) return 0;
     return (currentPage / totalPages * 100).round().clamp(0, 100);
   }

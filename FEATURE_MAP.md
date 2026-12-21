@@ -10,7 +10,7 @@
 - Web: `flutter run -d chrome`
 - Layout switch: width < 900px → mobile layout (`Key('layout-mobile')`), width ≥ 900px → web layout (`Key('layout-web')`). Resize the browser window to see both.
 - Supabase: `flutter run --dart-define-from-file=config/supabase.json` (copy `config/supabase.example.json`). Without it the app runs on sample data.
-- Data: signed in → books from Supabase `public.books`; not signed in (login not built yet) → sample data in `lib/data/library_controller.dart`.
+- Data: signed in → books from Supabase `public.books`; not signed in → sample data in `lib/data/library_controller.dart`.
 
 ## Navigation
 
@@ -33,12 +33,16 @@
 | Google sign-in | Drive (Supabase configured, signed out) | Tap **Masuk dengan Google**, pick a test-user account | Back in the app signed in: Drive page shows your email, sidebar shows your name, books load from Supabase | `Key('sign-in-google')`, `Key('drive-account-email')`, `Key('sign-out')` |
 | Drive picker | header **+** / **Tambah dari Drive** / Rak **Import** | Open, tap **Pilih** | Mobile: bottom sheet; web: dialog. File shows "Added", book appears first in the grid | `Key('add-from-drive')`, `Key('drive-picker')`, `Key('picker-add-<fileId>')` |
 | Reader | tap any book | Next / Prev, A− / A+, theme dot | Page info updates (+/−5 pages), font size changes, theme cycles light → sepia → dark | `Key('reader-view')`, `Key('reader-next')`, `Key('reader-page-info')`, `Key('reader-theme')` |
+| PDF reader (Drive) | signed in, tap a PDF book | Wait for "Memuat dari Google Drive…", scroll, Next / Prev, Tutup | Real PDF pages; `Hal x / y · n%`; reopening starts at the saved page | `Key('pdf-reader-view')`, `Key('reader-page-info')` |
+| EPUB reader (Drive) | signed in, tap an EPUB book | Scroll a chapter, **Bab berikutnya →**, A− / A+, theme dot, Tutup, open again | Chapter text in Lora; `Bab x / y · n%`; reopening returns to the same chapter and scroll position; card progress updated | `Key('epub-reader-view')`, `Key('epub-chapter')`, `Key('reader-next')` |
+| Drive token renewal | signed in | Reload the page (F5), open a Drive book | Opens without a new Google sign-in (token renewed by Edge Function `google-token`) | `Key('reader-reauth')` must NOT appear |
 
 ## Critical Flows (must be checked when touched)
 
 1. **Open app → tap "Lanjut Baca" card → Berikutnya → Tutup → progress on the card has increased.**
 2. **Add a book from the Drive picker → it appears at the top of Rak.**
-3. **Resize the web window across 900px → layout switches between sidebar and bottom nav without losing the current page.**
+3. **Open an EPUB from Drive → read to a later chapter → Tutup → open it again → same chapter and position.**
+4. **Resize the web window across 900px → layout switches between sidebar and bottom nav without losing the current page.**
 
 ## Error Signals to Check
 

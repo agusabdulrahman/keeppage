@@ -22,23 +22,37 @@ class BooksRepository {
   }
 
   /// Saves the reading position. RLS only lets the owner update the row.
+  /// For EPUB, pages are chapters and [percent] / [epubCfi] give the exact
+  /// position inside the chapter.
   Future<void> saveProgress(
     String bookId, {
     required int currentPage,
     required int totalPages,
+    double? percent,
+    String? epubCfi,
   }) async {
-    final percent = totalPages > 0
-        ? (currentPage / totalPages * 100).clamp(0, 100)
-        : 0;
+    final p =
+        percent ??
+        (totalPages > 0 ? currentPage / totalPages * 100 : 0).toDouble();
     await _client
         .from('books')
         .update({
           'current_page': currentPage,
           'total_pages': totalPages,
-          'progress_percent': double.parse(percent.toStringAsFixed(2)),
+          'progress_percent': double.parse(p.clamp(0, 100).toStringAsFixed(2)),
+          'last_epub_cfi': ?epubCfi,
           'last_read_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', bookId);
+  }
+
+  /// Fills in the author read from the file (only when it is still empty).
+  Future<void> saveAuthorIfMissing(String bookId, String author) async {
+    await _client
+        .from('books')
+        .update({'author': author})
+        .eq('id', bookId)
+        .isFilter('author', null);
   }
 
   /// Saves picked Drive files as books. Files already in the library are
@@ -98,9 +112,11 @@ Book bookFromRow(Map<String, dynamic> row, {required DateTime now}) {
   final totalPages = (row['total_pages'] as int?) ?? 0;
   final currentPage = (row['current_page'] as int?) ?? 0;
   final storedPercent = (row['progress_percent'] as num?)?.toDouble() ?? 0;
-  final percent = totalPages > 0
-      ? currentPage / totalPages * 100
-      : storedPercent;
+  // EPUB "pages" are chapters, so the stored percent is the precise one.
+  final isEpub = row['format'] == 'epub';
+  final percent = isEpub || totalPages == 0
+      ? storedPercent
+      : currentPage / totalPages * 100;
   final openCount = (row['open_count'] as int?) ?? 0;
   final createdAt = DateTime.tryParse(row['created_at'] as String? ?? '');
   final lastReadAt = DateTime.tryParse(row['last_read_at'] as String? ?? '');
@@ -130,7 +146,9 @@ Book bookFromRow(Map<String, dynamic> row, {required DateTime now}) {
     totalPages: totalPages,
     currentPage: currentPage,
     lastRead: relativeTimeLabel(lastReadAt, now),
-    timeLeft: timeLeftLabel(totalPages - currentPage, done: percent >= 100),
+    timeLeft: isEpub && percent < 100
+        ? '${(100 - percent).round()}% lagi'
+        : timeLeftLabel(totalPages - currentPage, done: percent >= 100),
     tags: tags,
     coverColors: colors.length >= 2
         ? colors
@@ -138,7 +156,9 @@ Book bookFromRow(Map<String, dynamic> row, {required DateTime now}) {
     accentLabel: ((row['cover_label'] as String?) ?? '').toUpperCase(),
     driveFileId: row['drive_file_id'] as String,
     isRemote: true,
-    // PDF pages are rendered from the Drive file; EPUB is not supported yet.
+    lastEpubCfi: row['last_epub_cfi'] as String?,
+    progressPercent: isEpub ? storedPercent : null,
+    // Real text comes from the Drive file (PDF / EPUB readers).
     pages: [
       BookPage(title, ['Isi buku dimuat dari Google Drive Anda.']),
     ],

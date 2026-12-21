@@ -4,11 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../app/theme.dart';
-import '../data/drive_files.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
-import '../widgets/common.dart';
+import 'reader_chrome.dart';
 import 'reader_page.dart';
 
 /// Reader for a PDF stored in the user's Google Drive. Same chrome as the
@@ -97,7 +95,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
           body: SafeArea(
             child: Column(
               children: [
-                _TopBar(
+                ReaderTopBar(
                   book: widget.book,
                   colors: c,
                   controller: widget.controller,
@@ -107,7 +105,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                     future: _bytes,
                     builder: (context, snap) {
                       if (snap.hasError) {
-                        return _ErrorView(
+                        return ReaderErrorView(
                           error: snap.error,
                           colors: c,
                           onRetry: () =>
@@ -116,7 +114,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                         );
                       }
                       final bytes = snap.data;
-                      if (bytes == null) return _LoadingView(colors: c);
+                      if (bytes == null) return ReaderLoadingView(colors: c);
                       return PdfViewer.data(
                         bytes,
                         sourceName: 'drive:${widget.book.driveFileId}',
@@ -136,288 +134,20 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                     },
                   ),
                 ),
-                _Footer(
+                ReaderFooter(
                   colors: c,
-                  page: _page,
-                  total: _total,
+                  label: _total == 0
+                      ? 'Memuat…'
+                      : 'Hal $_page / $_total · $pct%',
                   percent: pct,
-                  onPrev: () => _go(-1),
-                  onNext: () => _go(1),
+                  onPrev: _page > 1 ? () => _go(-1) : null,
+                  onNext: _page < _total ? () => _go(1) : null,
                 ),
               ],
             ),
           ),
         );
       },
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.book,
-    required this.colors,
-    required this.controller,
-  });
-
-  final Book book;
-  final ReaderColors colors;
-  final LibraryController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = colors;
-    return Container(
-      decoration: BoxDecoration(
-        color: c.bar,
-        border: Border(bottom: BorderSide(color: c.line)),
-      ),
-      padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
-      child: Row(
-        children: [
-          TextButton.icon(
-            key: const Key('reader-close'),
-            style: TextButton.styleFrom(foregroundColor: c.fg),
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.chevron_left, size: 18),
-            label: Text(
-              'Tutup',
-              style: AppFonts.sans(
-                size: 12,
-                weight: FontWeight.w500,
-                color: c.fg,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              children: [
-                Text(
-                  book.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.display(size: 19, color: c.fg),
-                ),
-                Text(
-                  [
-                    if (book.author.isNotEmpty) book.author,
-                    book.format,
-                    'Google Drive',
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.sans(
-                    size: 10,
-                    color: c.fg.withValues(alpha: 0.55),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          InkWell(
-            key: const Key('reader-theme'),
-            customBorder: const CircleBorder(),
-            onTap: controller.cycleReaderTheme,
-            child: Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: c.dot,
-                shape: BoxShape.circle,
-                border: Border.all(color: c.fg.withValues(alpha: 0.25)),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Footer extends StatelessWidget {
-  const _Footer({
-    required this.colors,
-    required this.page,
-    required this.total,
-    required this.percent,
-    required this.onPrev,
-    required this.onNext,
-  });
-
-  final ReaderColors colors;
-  final int page;
-  final int total;
-  final int percent;
-  final VoidCallback onPrev;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = colors;
-    return Container(
-      decoration: BoxDecoration(
-        color: c.bar,
-        border: Border(top: BorderSide(color: c.line)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ProgressTrack(
-                percent: percent,
-                trackColor: c.fg.withValues(alpha: 0.1),
-              ),
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  total == 0 ? 'Memuat…' : 'Hal $page / $total · $percent%',
-                  key: const Key('reader-page-info'),
-                  style: AppFonts.sans(
-                    size: 10,
-                    weight: FontWeight.w500,
-                    color: c.fg.withValues(alpha: 0.6),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      key: const Key('reader-prev'),
-                      style: TextButton.styleFrom(
-                        backgroundColor: c.fg.withValues(alpha: 0.06),
-                        foregroundColor: c.fg,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: page > 1 ? onPrev : null,
-                      child: Text(
-                        '← Sebelumnya',
-                        style: AppFonts.sans(
-                          size: 12,
-                          weight: FontWeight.w500,
-                          color: c.fg,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      key: const Key('reader-next'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.ink,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: page < total ? onNext : null,
-                      child: Text(
-                        'Berikutnya →',
-                        style: AppFonts.sans(
-                          size: 12,
-                          weight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LoadingView extends StatelessWidget {
-  const _LoadingView({required this.colors});
-
-  final ReaderColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(
-            width: 28,
-            height: 28,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: AppColors.brand,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Memuat dari Google Drive…',
-            style: AppFonts.sans(
-              size: 12,
-              color: colors.fg.withValues(alpha: 0.6),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({
-    required this.error,
-    required this.colors,
-    required this.onRetry,
-    required this.onReauth,
-  });
-
-  final Object? error;
-  final ReaderColors colors;
-  final VoidCallback onRetry;
-  final VoidCallback onReauth;
-
-  @override
-  Widget build(BuildContext context) {
-    final needsLogin = error is DriveAuthException;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              needsLogin ? Icons.lock_outline : Icons.cloud_off_outlined,
-              size: 32,
-              color: colors.fg.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '$error',
-              textAlign: TextAlign.center,
-              style: AppFonts.sans(size: 13, color: colors.fg),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              key: Key(needsLogin ? 'reader-reauth' : 'reader-retry'),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.ink),
-              onPressed: needsLogin ? onReauth : onRetry,
-              child: Text(
-                needsLogin ? 'Masuk lagi dengan Google' : 'Coba lagi',
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
