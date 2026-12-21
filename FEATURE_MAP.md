@@ -27,7 +27,8 @@
 | Continue reading | Beranda | Open app | Mobile: 1 card; web: 2 cards side by side | `Key('continue-<bookId>')` |
 | Shelf filter | Beranda | Tap a pill (e.g. **Belum Disentuh**) | Grid shows only matching books | `Key('shelf-<name>')` |
 | Book grid | Beranda, Rak | Resize window | 2 cols (phone) → 3/4/5 cols (web) | `Key('book-<bookId>')` |
-| Statistics | Statistik | Open tab | Streak, pages, duration cards and 9-week heatmap | `Key('stats-heatmap')` |
+| Statistics | Statistik | Open tab | Signed out: design sample numbers. Signed in: real streak, pages, hours and 9-week heatmap from `reading_sessions` (all 0 for a new account) | `Key('stats-heatmap')` |
+| Reading sessions | signed in, any Drive book | Open a book, read ≥ 1 min or turn pages, Tutup, go to Statistik | Today's heatmap cell darkens, pages/hours go up; `books.open_count` +1 per opening (5+ → shelf **Sering Dibaca**) | `Key('stats-heatmap')`, `Key('shelf-Sering Dibaca')` |
 | Highlights | Catatan | Tap **Salin .md** | Toast "Highlight disalin (.md)" | `Key('notes-copy-md')` |
 | Drive status | Drive | Tap **Verifikasi Ulang Koneksi** | Toast "Koneksi Drive terverifikasi!" | `Key('drive-verify')` |
 | Google sign-in | Drive (Supabase configured, signed out) | Tap **Masuk dengan Google**, pick a test-user account | Back in the app signed in: Drive page shows your email, sidebar shows your name, books load from Supabase | `Key('sign-in-google')`, `Key('drive-account-email')`, `Key('sign-out')` |

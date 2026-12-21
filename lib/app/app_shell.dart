@@ -12,6 +12,7 @@ import '../data/drive_files.dart';
 import '../data/drive_picker/drive_picker.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
+import '../data/reading_stats.dart';
 import '../pages/epub_reader_page.dart';
 import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
@@ -63,8 +64,28 @@ class _AppShellState extends State<AppShell> {
       if (!mounted) return;
       _c.replaceBooks(books);
       unawaited(_makeMissingCovers(books));
+      unawaited(_loadStats());
     } on Exception catch (e) {
       if (mounted) showAppToast(context, 'Gagal memuat buku: $e');
+    }
+  }
+
+  /// Real reading stats once signed in; null shows the design's sample.
+  ReadingStats? _stats;
+
+  Future<void> _loadStats() async {
+    final today = DateTime.now();
+    // Enough history for the heatmap; longer streaks still count up to it.
+    final since = DateTime(today.year, today.month, today.day - 365);
+    try {
+      final days = await BooksRepository(
+        Supabase.instance.client,
+      ).fetchDailyReading(since: since);
+      if (mounted) {
+        setState(() => _stats = ReadingStats.from(days, today: today));
+      }
+    } on Exception catch (e) {
+      debugPrint('stats not loaded: $e');
     }
   }
 
@@ -121,6 +142,7 @@ class _AppShellState extends State<AppShell> {
   Future<void> _signOut() async {
     await _auth.signOut();
     _loadedForEmail = null;
+    _stats = null;
     if (mounted) showAppToast(context, 'Kamu sudah keluar');
   }
 
@@ -156,6 +178,9 @@ class _AppShellState extends State<AppShell> {
   /// Opens a book whose file lives in Google Drive.
   void _openDriveBook(Book b) {
     final repo = BooksRepository(Supabase.instance.client);
+    final startedAt = DateTime.now();
+    final startPage = b.currentPage;
+    unawaited(repo.recordOpen(b).catchError((Object _) {}));
     // A fresh token per load: renewed by the google-token Edge Function,
     // so no new Google sign-in every hour.
     Future<Uint8List> loadBytes() async {
@@ -206,8 +231,27 @@ class _AppShellState extends State<AppShell> {
               builder: (_) => reader,
             ),
           )
-          // Refresh labels/progress on the home and library pages.
-          .then((_) => _loadRemoteBooks()),
+          .then((_) async {
+            final session = sessionFor(
+              elapsed: DateTime.now().difference(startedAt),
+              startPage: startPage,
+              endPage: b.currentPage,
+            );
+            if (session != null) {
+              try {
+                await repo.recordSession(
+                  b.id,
+                  day: startedAt,
+                  minutes: session.minutes,
+                  pages: session.pages,
+                );
+              } on Exception catch (e) {
+                debugPrint('reading session not saved: $e');
+              }
+            }
+            // Refresh labels/progress, shelves and Statistik.
+            await _loadRemoteBooks();
+          }),
     );
   }
 
@@ -282,7 +326,10 @@ class _AppShellState extends State<AppShell> {
       onOpenBook: _openBook,
       onImport: () => _openPicker(wide),
     ),
-    AppRoute.statistik => StatsPage(wide: wide),
+    AppRoute.statistik => StatsPage(
+      wide: wide,
+      stats: _stats ?? ReadingStats.sample,
+    ),
     AppRoute.catatan => NotesPage(controller: _c, wide: wide),
     AppRoute.drive => DrivePage(
       wide: wide,

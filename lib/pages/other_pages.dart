@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/theme.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
+import '../data/reading_stats.dart';
 import '../widgets/common.dart';
 
 /// Lays children in [columns] equal columns when [wide], else stacks them.
@@ -127,9 +128,10 @@ class LibraryPage extends StatelessWidget {
 
 // ---------------------------------------------------------------- Statistik
 class StatsPage extends StatelessWidget {
-  const StatsPage({super.key, required this.wide});
+  const StatsPage({super.key, required this.wide, required this.stats});
 
   final bool wide;
+  final ReadingStats stats;
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +179,7 @@ class StatsPage extends StatelessWidget {
       'Reading Streak',
       Text.rich(
         TextSpan(
-          text: '14 ',
+          text: '${stats.streakDays} ',
           style: AppFonts.sans(size: 36, weight: FontWeight.w600),
           children: [
             TextSpan(
@@ -191,19 +193,24 @@ class StatsPage extends StatelessWidget {
           ],
         ),
       ),
-      'Rekor terbaik bulan ini',
+      stats.streakDays > 0 && stats.streakDays >= stats.bestStreakDays
+          ? 'Rekor terbaikmu!'
+          : 'Rekor terbaik: ${stats.bestStreakDays} hari',
       subColor: AppColors.emeraldDark,
     );
     final pages = stat(
       'Halaman',
-      Text('879', style: AppFonts.sans(size: 24, weight: FontWeight.w600)),
-      '+142 minggu ini',
+      Text(
+        '${stats.totalPages}',
+        style: AppFonts.sans(size: 24, weight: FontWeight.w600),
+      ),
+      '+${stats.pagesThisWeek} minggu ini',
     );
     final duration = stat(
       'Durasi',
       Text.rich(
         TextSpan(
-          text: '6.5 ',
+          text: '${hoursLabel(stats.totalMinutes)} ',
           style: AppFonts.sans(size: 24, weight: FontWeight.w600),
           children: [
             TextSpan(
@@ -213,7 +220,7 @@ class StatsPage extends StatelessWidget {
           ],
         ),
       ),
-      '55 mnt / hari',
+      '${stats.minutesPerDay} mnt / hari',
     );
 
     return Column(
@@ -258,13 +265,15 @@ class StatsPage extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (var col = 0; col < 9; col++)
+                          for (var col = 0; col < kHeatmapWeeks; col++)
                             Container(
                               width: cellSize,
                               height: cellSize,
                               margin: const EdgeInsets.only(right: 6),
                               decoration: BoxDecoration(
-                                color: palette[_level(row * 9 + col)],
+                                color: stats.heatmap[row][col] < 0
+                                    ? Colors.transparent
+                                    : palette[stats.heatmap[row][col]],
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -279,9 +288,6 @@ class StatsPage extends StatelessWidget {
       ],
     );
   }
-
-  static int _level(int i) =>
-      (i * 7 + (i % 5) * 3) % 10 > 3 ? ((i * 3) % 4) + 1 : 0;
 }
 
 // ---------------------------------------------------------------- Catatan

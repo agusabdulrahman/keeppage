@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'drive_picker/drive_picker.dart';
 import 'models.dart';
+import 'reading_stats.dart';
 
 /// Reads the signed-in user's books from the `public.books` table.
 /// RLS limits every query to the current user's rows.
@@ -109,6 +110,50 @@ class BooksRepository {
           'last_read_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', bookId);
+  }
+
+  /// Counts an opening, for the "Sering Dibaca" shelf. Uses the count the
+  /// app already has (one user per row, so no race to worry about).
+  Future<void> recordOpen(Book book) async {
+    book.openCount++;
+    await _client
+        .from('books')
+        .update({'open_count': book.openCount})
+        .eq('id', book.id);
+  }
+
+  /// Stores one reading session (local date, whole minutes, pages turned).
+  Future<void> recordSession(
+    String bookId, {
+    required DateTime day,
+    required int minutes,
+    required int pages,
+  }) async {
+    await _client.from('reading_sessions').insert({
+      'book_id': bookId,
+      'read_date': isoDate(day),
+      'duration_minutes': minutes,
+      'pages_read': pages,
+    });
+  }
+
+  /// Per-day totals since [since] from the `daily_reading_stats` view.
+  Future<List<DailyReading>> fetchDailyReading({
+    required DateTime since,
+  }) async {
+    final rows = await _client
+        .from('daily_reading_stats')
+        .select('read_date, minutes, pages')
+        .gte('read_date', isoDate(since));
+    return [
+      for (final r in rows)
+        if (DateTime.tryParse(r['read_date'] as String? ?? '') case final d?)
+          DailyReading(
+            d,
+            minutes: (r['minutes'] as num?)?.toInt() ?? 0,
+            pages: (r['pages'] as num?)?.toInt() ?? 0,
+          ),
+    ];
   }
 
   /// Fills in the author read from the file (only when it is still empty).
@@ -232,6 +277,7 @@ Book bookFromRow(
     progressPercent: isEpub ? storedPercent : null,
     coverPath: row['cover_url'] as String?,
     coverImageUrl: coverImageUrl,
+    openCount: openCount,
     // Real text comes from the Drive file (PDF / EPUB readers).
     pages: [
       BookPage(title, ['Isi buku dimuat dari Google Drive Anda.']),

@@ -28,6 +28,7 @@ class Book {
     this.progressPercent,
     this.coverPath,
     this.coverImageUrl,
+    this.openCount = 0,
   });
 
   final String id;
@@ -60,6 +61,9 @@ class Book {
 
   /// Short-lived signed URL for [coverPath], shown by BookCover.
   final String? coverImageUrl;
+
+  /// Times opened (`books.open_count`), for the "Sering Dibaca" shelf.
+  int openCount;
 
   int get progress {
     final exact = progressPercent;
