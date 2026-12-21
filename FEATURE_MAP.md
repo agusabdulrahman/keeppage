@@ -30,6 +30,7 @@
 | Statistics | Statistik | Open tab | Streak, pages, duration cards and 9-week heatmap | `Key('stats-heatmap')` |
 | Highlights | Catatan | Tap **Salin .md** | Toast "Highlight disalin (.md)" | `Key('notes-copy-md')` |
 | Drive status | Drive | Tap **Verifikasi Ulang Koneksi** | Toast "Koneksi Drive terverifikasi!" | `Key('drive-verify')` |
+| Google sign-in | Drive (Supabase configured, signed out) | Tap **Masuk dengan Google**, pick a test-user account | Back in the app signed in: Drive page shows your email, sidebar shows your name, books load from Supabase | `Key('sign-in-google')`, `Key('drive-account-email')`, `Key('sign-out')` |
 | Drive picker | header **+** / **Tambah dari Drive** / Rak **Import** | Open, tap **Pilih** | Mobile: bottom sheet; web: dialog. File shows "Added", book appears first in the grid | `Key('add-from-drive')`, `Key('drive-picker')`, `Key('picker-add-<fileId>')` |
 | Reader | tap any book | Next / Prev, A− / A+, theme dot | Page info updates (+/−5 pages), font size changes, theme cycles light → sepia → dark | `Key('reader-view')`, `Key('reader-next')`, `Key('reader-page-info')`, `Key('reader-theme')` |
 

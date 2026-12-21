@@ -386,12 +386,30 @@ class NotesPage extends StatelessWidget {
 
 // ---------------------------------------------------------------- Drive
 class DrivePage extends StatelessWidget {
-  const DrivePage({super.key, required this.wide});
+  const DrivePage({
+    super.key,
+    required this.wide,
+    this.email,
+    this.onSignIn,
+    this.onSignOut,
+  });
 
   final bool wide;
 
+  /// Signed-in Google account; null shows the sample account (offline mode).
+  final String? email;
+
+  /// Set when Supabase is configured but nobody is signed in yet.
+  final VoidCallback? onSignIn;
+
+  /// Set when a user is signed in.
+  final VoidCallback? onSignOut;
+
   @override
   Widget build(BuildContext context) {
+    final signIn = onSignIn;
+    if (signIn != null) return _ConnectDriveCard(onSignIn: signIn);
+
     final connection = Container(
       padding: const EdgeInsets.all(20),
       decoration: cardDecoration(),
@@ -472,7 +490,9 @@ class DrivePage extends StatelessWidget {
                       style: AppFonts.sans(size: 13, weight: FontWeight.w600),
                     ),
                     Text(
-                      'raka.aditya@gmail.com',
+                      email ?? 'raka.aditya@gmail.com',
+                      key: const Key('drive-account-email'),
+                      overflow: TextOverflow.ellipsis,
                       style: AppFonts.sans(size: 11, color: AppColors.subtle),
                     ),
                   ],
@@ -552,7 +572,111 @@ class DrivePage extends StatelessWidget {
             ),
           ),
         ),
+        if (onSignOut != null) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: wide ? Alignment.centerLeft : Alignment.center,
+            child: TextButton(
+              key: const Key('sign-out'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+              onPressed: onSignOut,
+              child: Text(
+                'Keluar dari akun',
+                style: AppFonts.sans(
+                  size: 12,
+                  weight: FontWeight.w500,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+/// Shown on the Drive page before the user has signed in with Google.
+class _ConnectDriveCard extends StatelessWidget {
+  const _ConnectDriveCard({required this.onSignIn});
+
+  final VoidCallback onSignIn;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Container(
+          key: const Key('drive-connect'),
+          padding: const EdgeInsets.all(24),
+          decoration: cardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'BYOS ARCHITECTURE',
+                      style: AppFonts.sans(
+                        size: 10,
+                        weight: FontWeight.w600,
+                        color: AppColors.emeraldDark,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                  const _ScopeChip(),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text('Hubungkan Google Drive', style: AppFonts.display(size: 26)),
+              const SizedBox(height: 8),
+              Text(
+                'Ebook PDF & EPUB tetap di Drive pribadimu. PustakaDrive hanya '
+                'bisa membuka file yang kamu pilih sendiri, lalu menyimpan '
+                'posisi baca dan catatanmu.',
+                style: AppFonts.sans(
+                  size: 12.5,
+                  color: AppColors.muted,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('sign-in-google'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.ink,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: onSignIn,
+                  icon: const Icon(Icons.login_rounded, size: 18),
+                  label: Text(
+                    'Masuk dengan Google',
+                    style: AppFonts.sans(
+                      size: 13,
+                      weight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Akses: drive.file — bukan seluruh isi Drive.',
+                style: AppFonts.sans(size: 11, color: AppColors.subtle),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

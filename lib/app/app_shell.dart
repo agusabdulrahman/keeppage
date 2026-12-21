@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data/auth_service.dart';
 import '../data/books_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
@@ -9,7 +12,6 @@ import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
 import '../pages/reader_page.dart';
 import '../widgets/drive_picker.dart';
-import 'env.dart';
 import 'theme.dart';
 
 /// One app, two layouts that share the same pages and state:
@@ -26,30 +28,56 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   late final LibraryController _c = widget.controller ?? LibraryController();
+  final AuthService _auth = AuthService();
   final ScrollController _scroll = ScrollController();
+  String? _loadedForEmail;
 
   @override
   void initState() {
     super.initState();
-    _loadRemoteBooks();
+    _auth.addListener(_onAuthChanged);
+    _onAuthChanged();
   }
 
-  /// Signed in → load the user's books from Supabase; otherwise keep the
-  /// sample data (login with Google is not built yet).
+  /// Signed in → load the user's books from Supabase (once per account);
+  /// otherwise keep the sample data.
+  void _onAuthChanged() {
+    final email = _auth.user?.email;
+    if (email == null || email == _loadedForEmail) return;
+    _loadedForEmail = email;
+    unawaited(_loadRemoteBooks());
+  }
+
   Future<void> _loadRemoteBooks() async {
-    if (!Env.hasSupabase) return;
-    final client = Supabase.instance.client;
-    if (client.auth.currentSession == null) return;
     try {
-      final books = await BooksRepository(client).fetchBooks();
+      final books = await BooksRepository(
+        Supabase.instance.client,
+      ).fetchBooks();
       if (mounted) _c.replaceBooks(books);
     } on Exception catch (e) {
       if (mounted) showAppToast(context, 'Gagal memuat buku: $e');
     }
   }
 
+  Future<void> _signIn() async {
+    try {
+      await _auth.signInWithGoogle();
+    } on Exception catch (e) {
+      if (mounted) showAppToast(context, 'Gagal masuk: $e');
+    }
+  }
+
+  Future<void> _signOut() async {
+    await _auth.signOut();
+    _loadedForEmail = null;
+    if (mounted) showAppToast(context, 'Kamu sudah keluar');
+  }
+
   @override
   void dispose() {
+    _auth
+      ..removeListener(_onAuthChanged)
+      ..dispose();
     if (widget.controller == null) _c.dispose();
     _scroll.dispose();
     super.dispose();
@@ -85,13 +113,33 @@ class _AppShellState extends State<AppShell> {
     ),
     AppRoute.statistik => StatsPage(wide: wide),
     AppRoute.catatan => NotesPage(controller: _c, wide: wide),
-    AppRoute.drive => DrivePage(wide: wide),
+    AppRoute.drive => DrivePage(
+      wide: wide,
+      email: _auth.user?.email,
+      onSignIn: _auth.isConfigured && !_auth.isSignedIn ? _signIn : null,
+      onSignOut: _auth.isSignedIn ? _signOut : null,
+    ),
   };
+
+  /// Profile shown in the sidebar: the signed-in user, a sign-in hint, or the
+  /// design's sample account when Supabase is not configured.
+  ({String initials, String name, String email}) get _profile {
+    final u = _auth.user;
+    if (u != null) return (initials: u.initials, name: u.name, email: u.email);
+    if (_auth.isConfigured) {
+      return (initials: '?', name: 'Belum masuk', email: 'Masuk di menu Drive');
+    }
+    return (
+      initials: 'RA',
+      name: 'Raka Aditya',
+      email: 'raka.aditya@gmail.com',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _c,
+      listenable: Listenable.merge([_c, _auth]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= kWideBreakpoint;
@@ -166,6 +214,7 @@ class _AppShellState extends State<AppShell> {
       body: Row(
         children: [
           _Sidebar(
+            profile: _profile,
             current: _c.route,
             onNavigate: _navigate,
             onShelf: (f) {
@@ -425,11 +474,13 @@ class _BottomNav extends StatelessWidget {
 
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
+    required this.profile,
     required this.current,
     required this.onNavigate,
     required this.onShelf,
   });
 
+  final ({String initials, String name, String email}) profile;
   final AppRoute current;
   final void Function(AppRoute route) onNavigate;
   final void Function(String filter) onShelf;
@@ -638,7 +689,7 @@ class _Sidebar extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: Text(
-                        'RA',
+                        profile.initials,
                         style: AppFonts.sans(
                           size: 11,
                           weight: FontWeight.w600,
@@ -652,14 +703,16 @@ class _Sidebar extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Raka Aditya',
+                            profile.name,
+                            key: const Key('sidebar-profile-name'),
+                            overflow: TextOverflow.ellipsis,
                             style: AppFonts.sans(
                               size: 12,
                               weight: FontWeight.w600,
                             ),
                           ),
                           Text(
-                            'raka.aditya@gmail.com',
+                            profile.email,
                             overflow: TextOverflow.ellipsis,
                             style: AppFonts.sans(
                               size: 11,
