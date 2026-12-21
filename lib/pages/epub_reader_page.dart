@@ -7,6 +7,7 @@ import '../app/theme.dart';
 import '../data/epub/epub_parser.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
+import '../widgets/highlight_sheet.dart';
 import 'reader_chrome.dart';
 import 'reader_page.dart';
 
@@ -46,6 +47,7 @@ class EpubReaderPage extends StatefulWidget {
     required this.onProgress,
     required this.onReauth,
     this.onAuthor,
+    this.onHighlight,
   });
 
   final LibraryController controller;
@@ -61,6 +63,16 @@ class EpubReaderPage extends StatefulWidget {
   /// Called once with the author from the EPUB metadata.
   final void Function(String author)? onAuthor;
 
+  /// Saves a selected passage with its color, note, chapter (1-based) and
+  /// position. Null hides the Highlight button (e.g. offline sample).
+  final Future<void> Function(
+    String quote,
+    HighlightChoice choice,
+    int chapter,
+    String cfi,
+  )?
+  onHighlight;
+
   @override
   State<EpubReaderPage> createState() => _EpubReaderPageState();
 }
@@ -72,6 +84,36 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   late EpubPosition _pos = EpubPosition.parse(widget.book.lastEpubCfi);
   int _chapters = 0;
   String? _author;
+
+  /// Currently selected text in the chapter ('' when none).
+  String _selection = '';
+
+  /// Bumped to clear the selection (new SelectionArea).
+  int _selectionEpoch = 0;
+
+  void _onSelection(String text) {
+    final t = text.trim();
+    if (t != _selection) setState(() => _selection = t);
+  }
+
+  Future<void> _highlight() async {
+    final save = widget.onHighlight;
+    final quote = _selection;
+    if (save == null || quote.isEmpty) return;
+    final choice = await showHighlightSheet(context, quote: quote);
+    if (choice == null || !mounted) return;
+    try {
+      await save(quote, choice, _pos.chapter + 1, _pos.toString());
+      if (!mounted) return;
+      setState(() {
+        _selection = '';
+        _selectionEpoch++;
+      });
+      showAppToast(context, 'Highlight disimpan');
+    } on Exception catch (e) {
+      if (mounted) showAppToast(context, 'Gagal menyimpan highlight: $e');
+    }
+  }
 
   Future<EpubBook> _load() async {
     final bytes = await widget.loadBytes();
@@ -144,7 +186,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   void _goChapter(int index) {
     if (index < 0 || index >= _chapters) return;
-    setState(() => _pos = EpubPosition(index, 0));
+    setState(() {
+      _pos = EpubPosition(index, 0);
+      _selection = '';
+    });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _scheduleSave();
   }
@@ -182,11 +227,44 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                       }
                       final epub = snap.data;
                       if (epub == null) return ReaderLoadingView(colors: c);
-                      return _ChapterView(
-                        chapter: epub.chapters[_pos.chapter],
-                        colors: c,
-                        fontSize: widget.controller.readerFontSize,
-                        scroll: _scroll,
+                      final canHighlight =
+                          widget.onHighlight != null && _selection.isNotEmpty;
+                      return Stack(
+                        children: [
+                          _ChapterView(
+                            // New chapter or saved highlight: fresh selection.
+                            key: ValueKey('${_pos.chapter}/$_selectionEpoch'),
+                            chapter: epub.chapters[_pos.chapter],
+                            colors: c,
+                            fontSize: widget.controller.readerFontSize,
+                            scroll: _scroll,
+                            onSelection: _onSelection,
+                          ),
+                          if (canHighlight)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 16,
+                              child: Center(
+                                child: FilledButton.icon(
+                                  key: const Key('epub-highlight'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.ink,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  onPressed: _highlight,
+                                  icon: const Icon(
+                                    Icons.border_color_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Highlight'),
+                                ),
+                              ),
+                            ),
+                        ],
                       );
                     },
                   ),
@@ -221,16 +299,19 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
 class _ChapterView extends StatelessWidget {
   const _ChapterView({
+    super.key,
     required this.chapter,
     required this.colors,
     required this.fontSize,
     required this.scroll,
+    required this.onSelection,
   });
 
   final EpubChapter chapter;
   final ReaderColors colors;
   final double fontSize;
   final ScrollController scroll;
+  final ValueChanged<String> onSelection;
 
   @override
   Widget build(BuildContext context) {
@@ -244,6 +325,8 @@ class _ChapterView extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: SelectionArea(
+            onSelectionChanged: (content) =>
+                onSelection(content?.plainText ?? ''),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -46,7 +46,9 @@ class LibraryController extends ChangeNotifier {
 
   final List<Book> books;
   final List<DriveFile> driveFiles;
-  final List<Highlight> highlights = _sampleHighlights;
+
+  /// Sample highlights until the signed-in user's are loaded.
+  List<Highlight> highlights = _sampleHighlights;
 
   AppRoute route = AppRoute.beranda;
   String shelfFilter = 'Semua';
@@ -75,6 +77,12 @@ class LibraryController extends ChangeNotifier {
   /// Replaces the sample books with the user's books from Supabase.
   /// An empty result keeps the current list: the empty-library screen is not
   /// designed yet, and several pages assume at least one book.
+  /// The signed-in user's highlights (may be empty, unlike [replaceBooks]).
+  void replaceHighlights(List<Highlight> fresh) {
+    highlights = List.unmodifiable(fresh);
+    notifyListeners();
+  }
+
   void replaceBooks(List<Book> fresh) {
     if (fresh.isEmpty) return;
     books

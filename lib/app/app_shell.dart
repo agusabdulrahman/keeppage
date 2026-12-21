@@ -10,6 +10,7 @@ import '../data/books_repository.dart';
 import '../data/covers.dart';
 import '../data/drive_files.dart';
 import '../data/drive_picker/drive_picker.dart';
+import '../data/highlights_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../data/reading_stats.dart';
@@ -65,8 +66,36 @@ class _AppShellState extends State<AppShell> {
       _c.replaceBooks(books);
       unawaited(_makeMissingCovers(books));
       unawaited(_loadStats());
+      unawaited(_loadHighlights());
     } on Exception catch (e) {
       if (mounted) showAppToast(context, 'Gagal memuat buku: $e');
+    }
+  }
+
+  Future<void> _loadHighlights() async {
+    try {
+      final hs = await HighlightsRepository(
+        Supabase.instance.client,
+      ).fetchHighlights();
+      if (mounted) _c.replaceHighlights(hs);
+    } on Exception catch (e) {
+      debugPrint('highlights not loaded: $e');
+    }
+  }
+
+  Future<void> _deleteHighlight(Highlight h) async {
+    final id = h.id;
+    if (id == null) return;
+    try {
+      await HighlightsRepository(Supabase.instance.client).deleteHighlight(id);
+      if (!mounted) return;
+      _c.replaceHighlights([
+        for (final x in _c.highlights)
+          if (x.id != id) x,
+      ]);
+      showAppToast(context, 'Highlight dihapus');
+    } on Exception catch (e) {
+      if (mounted) showAppToast(context, 'Gagal menghapus: $e');
     }
   }
 
@@ -210,6 +239,17 @@ class _AppShellState extends State<AppShell> {
             onAuthor: (author) => unawaited(
               repo.saveAuthorIfMissing(b.id, author).catchError((Object _) {}),
             ),
+            onHighlight: (quote, choice, chapter, cfi) async {
+              await HighlightsRepository(Supabase.instance.client).addHighlight(
+                bookId: b.id,
+                quote: quote,
+                note: choice.note,
+                color: choice.color,
+                page: chapter,
+                epubCfi: cfi,
+              );
+              unawaited(_loadHighlights());
+            },
             onReauth: reauth,
           )
         : PdfReaderPage(
@@ -330,7 +370,11 @@ class _AppShellState extends State<AppShell> {
       wide: wide,
       stats: _stats ?? ReadingStats.sample,
     ),
-    AppRoute.catatan => NotesPage(controller: _c, wide: wide),
+    AppRoute.catatan => NotesPage(
+      controller: _c,
+      wide: wide,
+      onDelete: _auth.isSignedIn ? _deleteHighlight : null,
+    ),
     AppRoute.drive => DrivePage(
       wide: wide,
       email: _auth.user?.email,
