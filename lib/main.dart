@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'app/app_shell.dart';
+import 'app/entry_gate.dart';
 import 'app/env.dart';
 import 'app/theme.dart';
 
@@ -25,7 +25,7 @@ class PustakaDriveApp extends StatelessWidget {
       title: 'PustakaDrive',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      home: const AppShell(),
+      home: const EntryGate(),
     );
   }
 }

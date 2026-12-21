@@ -31,9 +31,12 @@ import 'theme.dart';
 /// - width < [kWideBreakpoint]: mobile (header + 5-tab bottom nav, sheet picker)
 /// - width >= [kWideBreakpoint]: web (sidebar + top bar, dialog picker)
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.controller});
+  const AppShell({super.key, this.controller, this.auth});
 
   final LibraryController? controller;
+
+  /// Shared with [EntryGate]; when null the shell owns its own.
+  final AuthService? auth;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -41,7 +44,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late final LibraryController _c = widget.controller ?? LibraryController();
-  final AuthService _auth = AuthService();
+  late final AuthService _auth = widget.auth ?? AuthService();
   final ScrollController _scroll = ScrollController();
   String? _loadedForEmail;
 
@@ -197,9 +200,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _auth
-      ..removeListener(_onAuthChanged)
-      ..dispose();
+    _auth.removeListener(_onAuthChanged);
+    if (widget.auth == null) _auth.dispose();
     if (widget.controller == null) _c.dispose();
     _scroll.dispose();
     super.dispose();
