@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -6,10 +7,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/auth_service.dart';
 import '../data/books_repository.dart';
+import '../data/covers.dart';
 import '../data/drive_files.dart';
 import '../data/drive_picker/drive_picker.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
+import '../pages/epub_reader_page.dart';
 import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
 import '../pages/pdf_reader_page.dart';
@@ -57,10 +60,54 @@ class _AppShellState extends State<AppShell> {
       final books = await BooksRepository(
         Supabase.instance.client,
       ).fetchBooks();
-      if (mounted) _c.replaceBooks(books);
+      if (!mounted) return;
+      _c.replaceBooks(books);
+      unawaited(_makeMissingCovers(books));
     } on Exception catch (e) {
       if (mounted) showAppToast(context, 'Gagal memuat buku: $e');
     }
+  }
+
+  /// Book ids whose cover was already tried in this session.
+  final Set<String> _coverTried = {};
+  bool _makingCovers = false;
+
+  /// Reads the real cover, title and author from each Drive file that has
+  /// none yet (new books right after the Picker, older books once), one
+  /// file at a time in the background, then reloads the shelves.
+  Future<void> _makeMissingCovers(List<Book> books) async {
+    if (_makingCovers) return;
+    final todo = books
+        .where((b) => b.isRemote && b.coverPath == null)
+        .where((b) => _coverTried.add(b.id))
+        .toList();
+    if (todo.isEmpty) return;
+    _makingCovers = true;
+    final repo = BooksRepository(Supabase.instance.client);
+    var changed = false;
+    try {
+      for (final b in todo) {
+        final token = await _auth.getDriveAccessToken();
+        if (token == null) return;
+        try {
+          final bytes = await downloadDriveFile(b.driveFileId, token);
+          final info = await readBookFileInfo(bytes, b.format);
+          await repo.saveFileInfo(
+            b.id,
+            coverJpeg: info.coverJpeg,
+            title: info.title,
+            author: info.author,
+            pages: b.totalPages == 0 ? info.pages : null,
+          );
+          changed = true;
+        } on Exception catch (e) {
+          debugPrint('cover for ${b.id} failed: $e');
+        }
+      }
+    } finally {
+      _makingCovers = false;
+    }
+    if (changed && mounted) await _loadRemoteBooks();
   }
 
   Future<void> _signIn() async {
@@ -108,33 +155,55 @@ class _AppShellState extends State<AppShell> {
 
   /// Opens a book whose file lives in Google Drive.
   void _openDriveBook(Book b) {
-    if (b.format != 'PDF') {
-      showAppToast(context, 'Membaca EPUB belum didukung, segera hadir');
-      return;
-    }
     final repo = BooksRepository(Supabase.instance.client);
+    // A fresh token per load: renewed by the google-token Edge Function,
+    // so no new Google sign-in every hour.
+    Future<Uint8List> loadBytes() async {
+      final token = await _auth.getDriveAccessToken();
+      if (token == null) throw const DriveAuthException();
+      return downloadDriveFile(b.driveFileId, token);
+    }
+
+    void reauth() => unawaited(_auth.signInWithGoogle());
+
+    final Widget reader = b.format == 'EPUB'
+        ? EpubReaderPage(
+            controller: _c,
+            book: b,
+            loadBytes: loadBytes,
+            onProgress: (chapter, chapters, percent, cfi) => unawaited(
+              repo
+                  .saveProgress(
+                    b.id,
+                    currentPage: chapter,
+                    totalPages: chapters,
+                    percent: percent,
+                    epubCfi: cfi,
+                  )
+                  .catchError((Object _) {}),
+            ),
+            onAuthor: (author) => unawaited(
+              repo.saveAuthorIfMissing(b.id, author).catchError((Object _) {}),
+            ),
+            onReauth: reauth,
+          )
+        : PdfReaderPage(
+            controller: _c,
+            book: b,
+            loadBytes: loadBytes,
+            onProgress: (page, total) => unawaited(
+              repo
+                  .saveProgress(b.id, currentPage: page, totalPages: total)
+                  .catchError((Object _) {}),
+            ),
+            onReauth: reauth,
+          );
     unawaited(
       Navigator.of(context)
           .push(
             MaterialPageRoute<void>(
               fullscreenDialog: true,
-              builder: (_) => PdfReaderPage(
-                controller: _c,
-                book: b,
-                // A fresh token per load: renewed by the google-token
-                // Edge Function, so no new Google sign-in every hour.
-                loadBytes: () async {
-                  final token = await _auth.getDriveAccessToken();
-                  if (token == null) throw const DriveAuthException();
-                  return downloadDriveFile(b.driveFileId, token);
-                },
-                onProgress: (page, total) => unawaited(
-                  repo
-                      .saveProgress(b.id, currentPage: page, totalPages: total)
-                      .catchError((Object _) {}),
-                ),
-                onReauth: () => unawaited(_auth.signInWithGoogle()),
-              ),
+              builder: (_) => reader,
             ),
           )
           // Refresh labels/progress on the home and library pages.

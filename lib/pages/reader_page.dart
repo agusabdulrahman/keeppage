@@ -225,7 +225,10 @@ class ReaderPage extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              _FontButtons(controller: controller, fg: c.fg),
+                              ReaderFontButtons(
+                                controller: controller,
+                                fg: c.fg,
+                              ),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -297,8 +300,12 @@ class ReaderPage extends StatelessWidget {
   }
 }
 
-class _FontButtons extends StatelessWidget {
-  const _FontButtons({required this.controller, required this.fg});
+class ReaderFontButtons extends StatelessWidget {
+  const ReaderFontButtons({
+    super.key,
+    required this.controller,
+    required this.fg,
+  });
 
   final LibraryController controller;
   final Color fg;

@@ -13,6 +13,7 @@ class BookCover extends StatelessWidget {
     required this.accentLabel,
     required this.colors,
     this.titleSize = 17,
+    this.imageUrl,
   });
 
   factory BookCover.of(Book b, {double titleSize = 17}) => BookCover(
@@ -22,6 +23,7 @@ class BookCover extends StatelessWidget {
     accentLabel: b.accentLabel,
     colors: b.coverColors,
     titleSize: titleSize,
+    imageUrl: b.coverImageUrl,
   );
 
   final String title;
@@ -30,6 +32,10 @@ class BookCover extends StatelessWidget {
   final String accentLabel;
   final List<Color> colors;
   final double titleSize;
+
+  /// Real cover picture (signed Storage URL). The gradient cover with the
+  /// title stays underneath while it loads or if it fails.
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +140,14 @@ class BookCover extends StatelessWidget {
                   ],
                 ),
               ),
+              if (imageUrl case final url?)
+                Positioned.fill(
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
             ],
           ),
         ),

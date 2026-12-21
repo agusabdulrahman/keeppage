@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,27 +20,104 @@ class BooksRepository {
         .order('last_read_at', ascending: false, nullsFirst: false)
         .order('created_at', ascending: false);
     final now = DateTime.now();
-    return [for (final row in rows) bookFromRow(row, now: now)];
+    final urls = await _signedCoverUrls([
+      for (final row in rows)
+        if (row['cover_url'] case final String path when path.isNotEmpty) path,
+    ]);
+    return [
+      for (final row in rows)
+        bookFromRow(row, now: now, coverImageUrl: urls[row['cover_url']]),
+    ];
+  }
+
+  /// The covers bucket is private: one batch of signed URLs per load.
+  Future<Map<String, String>> _signedCoverUrls(List<String> paths) async {
+    if (paths.isEmpty) return const {};
+    try {
+      final signed = await _client.storage
+          .from(kCoversBucket)
+          .createSignedUrlsResult(paths, 60 * 60 * 24);
+      return {
+        for (final s in signed)
+          if (s is SignedUrlSuccess) s.path: s.signedUrl,
+      };
+    } on Exception {
+      return const {}; // Gradient covers until the next load.
+    }
+  }
+
+  /// Uploads a cover JPEG to `covers/<user>/<book>.jpg` and fills in what
+  /// the file says about itself. The title is replaced only when the file
+  /// has one (EPUB); the author only when still empty.
+  Future<void> saveFileInfo(
+    String bookId, {
+    Uint8List? coverJpeg,
+    String? title,
+    String? author,
+    int? pages,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    String? path;
+    if (coverJpeg != null) {
+      path = '$userId/$bookId.jpg';
+      await _client.storage
+          .from(kCoversBucket)
+          .uploadBinary(
+            path,
+            coverJpeg,
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
+    }
+    await _client
+        .from('books')
+        .update({
+          // An empty value marks "tried, no cover in this file".
+          'cover_url': path ?? '',
+          if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
+          'total_pages': ?pages,
+        })
+        .eq('id', bookId);
+    if (author != null && author.trim().isNotEmpty) {
+      await saveAuthorIfMissing(bookId, author.trim());
+    }
   }
 
   /// Saves the reading position. RLS only lets the owner update the row.
+  /// For EPUB, pages are chapters and [percent] / [epubCfi] give the exact
+  /// position inside the chapter.
   Future<void> saveProgress(
     String bookId, {
     required int currentPage,
     required int totalPages,
+    double? percent,
+    String? epubCfi,
   }) async {
-    final percent = totalPages > 0
-        ? (currentPage / totalPages * 100).clamp(0, 100)
-        : 0;
+    final p =
+        percent ??
+        (totalPages > 0 ? currentPage / totalPages * 100 : 0).toDouble();
     await _client
         .from('books')
         .update({
           'current_page': currentPage,
           'total_pages': totalPages,
-          'progress_percent': double.parse(percent.toStringAsFixed(2)),
+          'progress_percent': double.parse(p.clamp(0, 100).toStringAsFixed(2)),
+          'last_epub_cfi': ?epubCfi,
           'last_read_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', bookId);
+  }
+
+  /// Fills in the author read from the file (only when it is still empty).
+  Future<void> saveAuthorIfMissing(String bookId, String author) async {
+    await _client
+        .from('books')
+        .update({'author': author})
+        .eq('id', bookId)
+        .isFilter('author', null);
   }
 
   /// Saves picked Drive files as books. Files already in the library are
@@ -94,13 +173,22 @@ const double kMinutesPerPage = 1.2;
 
 /// Maps a `public.books` row to the UI model, deriving the smart-shelf tags
 /// and the relative labels the design shows ("10 mnt lalu", "1j 40m").
-Book bookFromRow(Map<String, dynamic> row, {required DateTime now}) {
+/// Private Storage bucket with one folder per user (see the covers migration).
+const String kCoversBucket = 'covers';
+
+Book bookFromRow(
+  Map<String, dynamic> row, {
+  required DateTime now,
+  String? coverImageUrl,
+}) {
   final totalPages = (row['total_pages'] as int?) ?? 0;
   final currentPage = (row['current_page'] as int?) ?? 0;
   final storedPercent = (row['progress_percent'] as num?)?.toDouble() ?? 0;
-  final percent = totalPages > 0
-      ? currentPage / totalPages * 100
-      : storedPercent;
+  // EPUB "pages" are chapters, so the stored percent is the precise one.
+  final isEpub = row['format'] == 'epub';
+  final percent = isEpub || totalPages == 0
+      ? storedPercent
+      : currentPage / totalPages * 100;
   final openCount = (row['open_count'] as int?) ?? 0;
   final createdAt = DateTime.tryParse(row['created_at'] as String? ?? '');
   final lastReadAt = DateTime.tryParse(row['last_read_at'] as String? ?? '');
@@ -130,7 +218,9 @@ Book bookFromRow(Map<String, dynamic> row, {required DateTime now}) {
     totalPages: totalPages,
     currentPage: currentPage,
     lastRead: relativeTimeLabel(lastReadAt, now),
-    timeLeft: timeLeftLabel(totalPages - currentPage, done: percent >= 100),
+    timeLeft: isEpub && percent < 100
+        ? '${(100 - percent).round()}% lagi'
+        : timeLeftLabel(totalPages - currentPage, done: percent >= 100),
     tags: tags,
     coverColors: colors.length >= 2
         ? colors
@@ -138,7 +228,11 @@ Book bookFromRow(Map<String, dynamic> row, {required DateTime now}) {
     accentLabel: ((row['cover_label'] as String?) ?? '').toUpperCase(),
     driveFileId: row['drive_file_id'] as String,
     isRemote: true,
-    // PDF pages are rendered from the Drive file; EPUB is not supported yet.
+    lastEpubCfi: row['last_epub_cfi'] as String?,
+    progressPercent: isEpub ? storedPercent : null,
+    coverPath: row['cover_url'] as String?,
+    coverImageUrl: coverImageUrl,
+    // Real text comes from the Drive file (PDF / EPUB readers).
     pages: [
       BookPage(title, ['Isi buku dimuat dari Google Drive Anda.']),
     ],
