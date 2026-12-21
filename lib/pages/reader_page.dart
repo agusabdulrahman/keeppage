@@ -5,8 +5,8 @@ import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 
-class _ReaderColors {
-  const _ReaderColors(this.bg, this.bar, this.fg, this.line, this.dot);
+class ReaderColors {
+  const ReaderColors(this.bg, this.bar, this.fg, this.line, this.dot);
 
   final Color bg;
   final Color bar;
@@ -14,22 +14,22 @@ class _ReaderColors {
   final Color line;
   final Color dot;
 
-  static _ReaderColors of(ReaderTheme t) => switch (t) {
-    ReaderTheme.light => const _ReaderColors(
+  static ReaderColors of(ReaderTheme t) => switch (t) {
+    ReaderTheme.light => const ReaderColors(
       Color(0xFFFAFAFB),
       Color(0xF2FFFFFF),
       AppColors.ink,
       AppColors.line,
       Colors.white,
     ),
-    ReaderTheme.sepia => const _ReaderColors(
+    ReaderTheme.sepia => const ReaderColors(
       Color(0xFFF3EAD3),
       Color(0xF2ECE0C4),
       Color(0xFF3B2F1E),
       Color(0x143B2F1E),
       Color(0xFFF3EAD3),
     ),
-    ReaderTheme.dark => const _ReaderColors(
+    ReaderTheme.dark => const ReaderColors(
       Color(0xFF14171A),
       Color(0xF21A1E23),
       Color(0xFFE2E8F0),
@@ -51,7 +51,7 @@ class ReaderPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final c = _ReaderColors.of(controller.readerTheme);
+        final c = ReaderColors.of(controller.readerTheme);
         final wide = MediaQuery.sizeOf(context).width >= kWideBreakpoint;
         final sample = book.currentSample;
         final pct = book.progress;

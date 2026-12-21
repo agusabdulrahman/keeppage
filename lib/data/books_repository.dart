@@ -21,6 +21,26 @@ class BooksRepository {
     return [for (final row in rows) bookFromRow(row, now: now)];
   }
 
+  /// Saves the reading position. RLS only lets the owner update the row.
+  Future<void> saveProgress(
+    String bookId, {
+    required int currentPage,
+    required int totalPages,
+  }) async {
+    final percent = totalPages > 0
+        ? (currentPage / totalPages * 100).clamp(0, 100)
+        : 0;
+    await _client
+        .from('books')
+        .update({
+          'current_page': currentPage,
+          'total_pages': totalPages,
+          'progress_percent': double.parse(percent.toStringAsFixed(2)),
+          'last_read_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', bookId);
+  }
+
   /// Saves picked Drive files as books. Files already in the library are
   /// skipped (unique user_id + drive_file_id). Returns how many were sent.
   Future<int> addFromDrive(List<PickedDriveFile> files) async {
@@ -117,7 +137,8 @@ Book bookFromRow(Map<String, dynamic> row, {required DateTime now}) {
         : const [Color(0xFF334155), Color(0xFF1E293B), Color(0xFF0B0F19)],
     accentLabel: ((row['cover_label'] as String?) ?? '').toUpperCase(),
     driveFileId: row['drive_file_id'] as String,
-    // The text itself comes from the Drive file (not wired up yet).
+    isRemote: true,
+    // PDF pages are rendered from the Drive file; EPUB is not supported yet.
     pages: [
       BookPage(title, ['Isi buku dimuat dari Google Drive Anda.']),
     ],

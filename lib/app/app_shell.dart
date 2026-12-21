@@ -6,11 +6,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/auth_service.dart';
 import '../data/books_repository.dart';
+import '../data/drive_files.dart';
 import '../data/drive_picker/drive_picker.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
+import '../pages/pdf_reader_page.dart';
 import '../pages/reader_page.dart';
 import '../widgets/drive_picker.dart';
 import 'env.dart';
@@ -91,12 +93,53 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _openBook(Book b) {
+    if (b.isRemote) {
+      _openDriveBook(b);
+      return;
+    }
     _c.openBook(b);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (_) => ReaderPage(controller: _c, book: b),
       ),
+    );
+  }
+
+  /// Opens a book whose file lives in Google Drive.
+  void _openDriveBook(Book b) {
+    if (b.format != 'PDF') {
+      showAppToast(context, 'Membaca EPUB belum didukung, segera hadir');
+      return;
+    }
+    final token = _auth.driveAccessToken;
+    if (token == null) {
+      // Supabase gives the Google token only right after sign-in.
+      showAppToast(context, 'Izinkan akses Drive lagi…');
+      unawaited(_auth.signInWithGoogle());
+      return;
+    }
+    final repo = BooksRepository(Supabase.instance.client);
+    unawaited(
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute<void>(
+              fullscreenDialog: true,
+              builder: (_) => PdfReaderPage(
+                controller: _c,
+                book: b,
+                loadBytes: () => downloadDriveFile(b.driveFileId, token),
+                onProgress: (page, total) => unawaited(
+                  repo
+                      .saveProgress(b.id, currentPage: page, totalPages: total)
+                      .catchError((Object _) {}),
+                ),
+                onReauth: () => unawaited(_auth.signInWithGoogle()),
+              ),
+            ),
+          )
+          // Refresh labels/progress on the home and library pages.
+          .then((_) => _loadRemoteBooks()),
     );
   }
 

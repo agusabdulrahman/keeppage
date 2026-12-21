@@ -23,6 +23,7 @@ class Book {
     required this.accentLabel,
     required this.driveFileId,
     required this.pages,
+    this.isRemote = false,
   });
 
   final String id;
@@ -30,7 +31,7 @@ class Book {
   final String author;
   final String format;
   final String category;
-  final int totalPages;
+  int totalPages; // updated once a Drive PDF is opened
   int currentPage;
   String lastRead;
   final String timeLeft;
@@ -39,6 +40,10 @@ class Book {
   final String accentLabel;
   final String driveFileId;
   final List<BookPage> pages;
+
+  /// True for books stored in Supabase (file in Google Drive); false for
+  /// the built-in sample books.
+  final bool isRemote;
 
   int get progress {
     if (totalPages == 0) return 0;
