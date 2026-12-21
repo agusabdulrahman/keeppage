@@ -16,6 +16,16 @@ abstract final class Env {
     'GOOGLE_WEB_CLIENT_ID',
   );
 
+  /// Browser API key, restricted to the Google Picker API and the web origin.
+  static const String googleApiKey = String.fromEnvironment('GOOGLE_API_KEY');
+
+  /// Google Cloud project number, the prefix of the OAuth client ID. The
+  /// Picker needs it so picked files are granted to this app (drive.file).
+  static String get googleAppId => googleWebClientId.split('-').first;
+
+  static bool get hasDrivePicker =>
+      googleApiKey.isNotEmpty && googleWebClientId.isNotEmpty;
+
   static bool get hasSupabase =>
       supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 }

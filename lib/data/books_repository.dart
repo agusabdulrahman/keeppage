@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'drive_picker/drive_picker.dart';
 import 'models.dart';
 
 /// Reads the signed-in user's books from the `public.books` table.
@@ -19,6 +20,50 @@ class BooksRepository {
     final now = DateTime.now();
     return [for (final row in rows) bookFromRow(row, now: now)];
   }
+
+  /// Saves picked Drive files as books. Files already in the library are
+  /// skipped (unique user_id + drive_file_id). Returns how many were sent.
+  Future<int> addFromDrive(List<PickedDriveFile> files) async {
+    final rows = [
+      for (final f in files)
+        if (f.format != null) bookRowFromPickedFile(f),
+    ];
+    if (rows.isEmpty) return 0;
+    await _client
+        .from('books')
+        .upsert(
+          rows,
+          onConflict: 'user_id,drive_file_id',
+          ignoreDuplicates: true,
+        );
+    return rows.length;
+  }
+}
+
+/// Cover gradients from the design, picked by a stable hash of the file id.
+const List<List<String>> kCoverPalettes = [
+  ['#9A4E2A', '#7A3519', '#26140D'],
+  ['#0F4C81', '#0B3154', '#081626'],
+  ['#A62639', '#7A1827', '#1D0B10'],
+  ['#16655A', '#0E443C', '#0A1F1C'],
+  ['#3730A3', '#272275', '#100E2B'],
+  ['#334155', '#1E293B', '#0B0F19'],
+  ['#0E7490', '#155E75', '#082F49'],
+  ['#B45309', '#78350F', '#1C1917'],
+];
+
+/// Insert payload for a picked file. user_id comes from the column default
+/// (auth.uid()), so the client never sends it.
+Map<String, dynamic> bookRowFromPickedFile(PickedDriveFile f) {
+  final hash = f.id.codeUnits.fold<int>(0, (a, c) => (a * 31 + c) & 0x7fffffff);
+  return {
+    'drive_file_id': f.id,
+    'title': f.title,
+    'format': f.format,
+    'file_size_bytes': f.sizeBytes,
+    'cover_label': f.format?.toUpperCase(),
+    'cover_colors': kCoverPalettes[hash % kCoverPalettes.length],
+  };
 }
 
 /// Opens a book needs at least this many times to land on "Sering Dibaca".

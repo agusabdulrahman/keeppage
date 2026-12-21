@@ -6,12 +6,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/auth_service.dart';
 import '../data/books_repository.dart';
+import '../data/drive_picker/drive_picker.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
 import '../pages/reader_page.dart';
 import '../widgets/drive_picker.dart';
+import 'env.dart';
 import 'theme.dart';
 
 /// One app, two layouts that share the same pages and state:
@@ -98,7 +100,64 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  void _openPicker(bool wide) => showDrivePicker(context, _c, wide: wide);
+  /// Signed in → real Google Drive Picker (web). Offline → the design's
+  /// sample picker so the UI can still be explored.
+  void _openPicker(bool wide) {
+    if (!_auth.isSignedIn) {
+      if (_auth.isConfigured) {
+        showAppToast(context, 'Masuk dengan Google dulu di menu Drive');
+        _navigate(AppRoute.drive);
+      } else {
+        unawaited(showDrivePicker(context, _c, wide: wide));
+      }
+      return;
+    }
+    unawaited(_pickFromDrive());
+  }
+
+  Future<void> _pickFromDrive() async {
+    if (!kDrivePickerSupported) {
+      showAppToast(
+        context,
+        'Pilih file dari Drive saat ini hanya di versi web',
+      );
+      return;
+    }
+    if (!Env.hasDrivePicker) {
+      showAppToast(context, 'GOOGLE_API_KEY belum diatur di config');
+      return;
+    }
+    final token = _auth.driveAccessToken;
+    if (token == null) {
+      // Supabase hands out the Google token only right after sign-in.
+      showAppToast(context, 'Izinkan akses Drive lagi…');
+      await _auth.signInWithGoogle();
+      return;
+    }
+    try {
+      final files = await pickDriveFiles(
+        accessToken: token,
+        apiKey: Env.googleApiKey,
+        appId: Env.googleAppId,
+      );
+      if (files.isEmpty || !mounted) return;
+      final added = await BooksRepository(
+        Supabase.instance.client,
+      ).addFromDrive(files);
+      if (!mounted) return;
+      if (added == 0) {
+        showAppToast(context, 'Pilih file PDF atau EPUB');
+        return;
+      }
+      await _loadRemoteBooks();
+      if (mounted) {
+        showAppToast(context, '$added ebook ditambahkan');
+        _navigate(AppRoute.perpustakaan);
+      }
+    } on Exception catch (e) {
+      if (mounted) showAppToast(context, 'Gagal menambahkan: $e');
+    }
+  }
 
   Widget _page(bool wide) => switch (_c.route) {
     AppRoute.beranda => HomePage(
