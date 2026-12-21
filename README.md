@@ -1,6 +1,6 @@
-# PustakaDrive
+# Keeppage
 
-Pembaca ebook (PDF & EPUB) yang membaca langsung dari **Google Drive milik Anda**. File buku tetap di Drive; PustakaDrive hanya menyimpan metadata, posisi baca, highlight, dan statistik.
+Pembaca ebook (PDF & EPUB) yang membaca langsung dari **Google Drive milik Anda**. File buku tetap di Drive; Keeppage hanya menyimpan metadata, posisi baca, highlight, dan statistik.
 
 **Coba sekarang:** https://pustaka-drive.agusabdulrahman069.workers.dev/
 
@@ -53,7 +53,7 @@ Prinsip keamanan:
 
 ```
 lib/
-  main.dart               Entry point (PustakaDriveApp)
+  main.dart               Entry point (KeeppageApp)
   app/                    Shell (navigasi, layout), tema, konfigurasi Env
   data/                   Model, repository Supabase, auth, Drive, parser EPUB,
                           pembuat cover, perhitungan statistik

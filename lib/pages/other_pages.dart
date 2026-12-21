@@ -76,7 +76,7 @@ class LibraryPage extends StatelessWidget {
                   style: AppFonts.sans(size: 12, color: AppColors.muted),
                   children: [
                     TextSpan(
-                      text: 'PustakaDrive/',
+                      text: 'Keeppage/',
                       style: AppFonts.mono(
                         size: 12,
                         color: const Color(0xFF334155),
@@ -520,7 +520,7 @@ class DrivePage extends StatelessWidget {
                   text: 'File fisik PDF & EPUB 100% berada di folder ',
                 ),
                 TextSpan(
-                  text: 'PustakaDrive/',
+                  text: 'Keeppage/',
                   style: AppFonts.mono(
                     size: 12,
                     color: const Color(0xFF1E293B),
@@ -702,7 +702,7 @@ class _ConnectDriveCard extends StatelessWidget {
               Text('Hubungkan Google Drive', style: AppFonts.display(size: 26)),
               const SizedBox(height: 8),
               Text(
-                'Ebook PDF & EPUB tetap di Drive pribadimu. PustakaDrive hanya '
+                'Ebook PDF & EPUB tetap di Drive pribadimu. Keeppage hanya '
                 'bisa membuka file yang kamu pilih sendiri, lalu menyimpan '
                 'posisi baca dan catatanmu.',
                 style: AppFonts.sans(

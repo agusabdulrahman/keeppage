@@ -7,7 +7,7 @@
 ## Running the App
 
 - Mobile: `flutter run` (emulator/device)
-- Web: `flutter run -d chrome`
+- Web: `flutter run -d chrome` or `flutter run -d chrome --web-port=3000 --dart-define-from-file=config/supabase.json`
 - Layout switch: width < 900px → mobile layout (`Key('layout-mobile')`), width ≥ 900px → web layout (`Key('layout-web')`). Resize the browser window to see both.
 - Supabase: `flutter run --dart-define-from-file=config/supabase.json` (copy `config/supabase.example.json`). Without it the app runs on sample data.
 - Data: signed in → books from Supabase `public.books`; not signed in → sample data in `lib/data/library_controller.dart`.
@@ -34,7 +34,7 @@
 | Drive status | Drive | Tap **Verifikasi Ulang Koneksi** | Toast "Koneksi Drive terverifikasi!" | `Key('drive-verify')` |
 | Google sign-in | Drive (Supabase configured, signed out) | Tap **Masuk dengan Google**, pick a test-user account | Back in the app signed in: Drive page shows your email, sidebar shows your name, books load from Supabase | `Key('sign-in-google')`, `Key('drive-account-email')`, `Key('sign-out')` |
 | Drive picker | header **+** / **Tambah dari Drive** / Rak **Import** | Open, tap **Pilih** | Mobile: bottom sheet; web: dialog. File shows "Added", book appears first in the grid | `Key('add-from-drive')`, `Key('drive-picker')`, `Key('picker-add-<fileId>')` |
-| Add book (signed in, web) | header **+** / **Tambah dari Drive** / Rak **Import** | Sheet **Tambah buku** → **Upload dari perangkat** (pick PDF/EPUB) or **Pilih dari Google Drive** | Upload: file lands in Drive folder "PustakaDrive" and in Rak. Drive: Google Picker. In the installed PWA the Picker opens in a browser tab (`?pick=drive`), closes when done, and the PWA reloads the shelf on return | `Key('add-book-sheet')`, `Key('add-upload-device')`, `Key('add-pick-drive')` |
+| Add book (signed in, web) | header **+** / **Tambah dari Drive** / Rak **Import** | Sheet **Tambah buku** → **Upload dari perangkat** (pick PDF/EPUB) or **Pilih dari Google Drive** | Upload: file lands in Drive folder "Keeppage" and in Rak. Drive: Google Picker. In the installed PWA the Picker opens in a browser tab (`?pick=drive`), closes when done, and the PWA reloads the shelf on return | `Key('add-book-sheet')`, `Key('add-upload-device')`, `Key('add-pick-drive')` |
 | Reader | tap any book | Next / Prev, A− / A+, theme dot | Page info updates (+/−5 pages), font size changes, theme cycles light → sepia → dark | `Key('reader-view')`, `Key('reader-next')`, `Key('reader-page-info')`, `Key('reader-theme')` |
 | PDF reader (Drive) | signed in, tap a PDF book | Wait for "Memuat dari Google Drive…", scroll, Next / Prev, Tutup | Real PDF pages; `Hal x / y · n%`; reopening starts at the saved page | `Key('pdf-reader-view')`, `Key('reader-page-info')` |
 | EPUB reader (Drive) | signed in, tap an EPUB book | Scroll a chapter, **Bab berikutnya →**, A− / A+, theme dot, Tutup, open again | Chapter text in Lora; `Bab x / y · n%`; reopening returns to the same chapter and scroll position; card progress updated | `Key('epub-reader-view')`, `Key('epub-chapter')`, `Key('reader-next')` |

@@ -366,7 +366,7 @@ const List<Highlight> _sampleHighlights = [
     quote:
         'Reliabilitas berarti sistem tetap bekerja dengan benar meskipun '
         'terjadi kesalahan (faults).',
-    note: 'Bagus untuk arsitektur PustakaDrive.',
+    note: 'Bagus untuk arsitektur Keeppage.',
     date: 'Kemarin',
   ),
   Highlight(

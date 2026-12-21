@@ -130,7 +130,7 @@ class BookCover extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      'PustakaDrive',
+                      'Keeppage',
                       style: AppFonts.sans(
                         size: 8.5,
                         weight: FontWeight.w500,

@@ -7,7 +7,7 @@ Future<void> pumpAt(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const PustakaDriveApp());
+  await tester.pumpWidget(const KeeppageApp());
   await tester.pumpAndSettle();
 }
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens from docs/design-templates (PustakaDrive v2).
+/// Design tokens from docs/design-templates (Keeppage v2).
 abstract final class AppColors {
   static const Color canvas = Color(0xFFFAFAFB);
   static const Color ink = Color(0xFF0F172A);

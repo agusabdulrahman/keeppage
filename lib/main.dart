@@ -13,16 +13,16 @@ Future<void> main() async {
       publishableKey: Env.supabasePublishableKey,
     );
   }
-  runApp(const PustakaDriveApp());
+  runApp(const KeeppageApp());
 }
 
-class PustakaDriveApp extends StatelessWidget {
-  const PustakaDriveApp({super.key});
+class KeeppageApp extends StatelessWidget {
+  const KeeppageApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'PustakaDrive',
+      title: 'Keeppage',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: const EntryGate(),

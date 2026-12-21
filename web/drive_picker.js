@@ -85,11 +85,11 @@
     return res;
   }
 
-  // The "PustakaDrive" folder made by this app (drive.file only sees
+  // The "Keeppage" folder made by this app (drive.file only sees
   // files and folders the app created or the user picked).
   async function appFolder(token) {
     const q = encodeURIComponent(
-      "name = 'PustakaDrive' and mimeType = '" + FOLDER_MIME +
+      "name = 'Keeppage' and mimeType = '" + FOLDER_MIME +
       "' and trashed = false"
     );
     const found = await (await driveFetch(
@@ -99,7 +99,7 @@
     const made = await (await driveFetch(DRIVE + '?fields=id', token, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'PustakaDrive', mimeType: FOLDER_MIME }),
+      body: JSON.stringify({ name: 'Keeppage', mimeType: FOLDER_MIME }),
     })).json();
     return made.id;
   }

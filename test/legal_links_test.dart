@@ -24,7 +24,7 @@ void main() {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const PustakaDriveApp());
+    await tester.pumpWidget(const KeeppageApp());
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('link-privacy')), findsOneWidget);

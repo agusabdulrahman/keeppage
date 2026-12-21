@@ -369,7 +369,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return token;
   }
 
-  /// Device file dialog → upload to "PustakaDrive" in the user's Drive →
+  /// Device file dialog → upload to "Keeppage" in the user's Drive →
   /// add to the library. No Google Picker, so it also works in the PWA.
   void _uploadFromDevice() {
     // Must start before any await: browsers open file dialogs only during
@@ -405,7 +405,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       if (files.isEmpty || !mounted) return;
       final added = await _addPickedFiles(files);
       if (closeTabWhenDone && added > 0 && mounted) {
-        showAppToast(context, 'Selesai. Kembali ke aplikasi PustakaDrive');
+        showAppToast(context, 'Selesai. Kembali ke aplikasi Keeppage');
         closeThisTab();
       }
     } on Exception catch (e) {
@@ -513,7 +513,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       children: [
                         Text(
                           _c.route == AppRoute.beranda
-                              ? 'PustakaDrive'
+                              ? 'Keeppage'
                               : _c.route.title,
                           key: const Key('header-title'),
                           style: AppFonts.sans(
@@ -892,7 +892,7 @@ class _Sidebar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'PustakaDrive',
+                        'Keeppage',
                         overflow: TextOverflow.ellipsis,
                         style: AppFonts.sans(size: 14, weight: FontWeight.w600),
                       ),
@@ -1001,7 +1001,7 @@ class _Sidebar extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Hanya folder PustakaDrive/',
+                            'Hanya folder Keeppage/',
                             style: AppFonts.sans(
                               size: 11,
                               color: const Color(0xBF047857),

@@ -42,7 +42,7 @@ Future<List<PickedDriveFile>> pickDriveFiles({
 Future<int> chooseLocalFiles() async =>
     (await _pustakaChooseLocalFiles().toDart).toDartInt;
 
-/// Uploads the files from [chooseLocalFiles] into the "PustakaDrive" folder
+/// Uploads the files from [chooseLocalFiles] into the "Keeppage" folder
 /// in the user's Drive.
 Future<List<PickedDriveFile>> uploadChosenFiles(String accessToken) async {
   final json = await _pustakaUploadChosen(accessToken.toJS).toDart;

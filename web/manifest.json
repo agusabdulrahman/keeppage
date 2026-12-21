@@ -1,11 +1,11 @@
 {
-    "name": "pustakadrive",
-    "short_name": "pustakadrive",
+    "name": "Keeppage",
+    "short_name": "Keeppage",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Keeppage: baca ebook PDF dan EPUB langsung dari penyimpanan pribadimu.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
