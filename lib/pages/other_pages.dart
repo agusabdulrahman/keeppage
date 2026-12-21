@@ -1,0 +1,581 @@
+import 'package:flutter/material.dart';
+
+import '../app/theme.dart';
+import '../data/library_controller.dart';
+import '../data/models.dart';
+import '../widgets/common.dart';
+
+/// Lays children in [columns] equal columns when [wide], else stacks them.
+class _ResponsiveRow extends StatelessWidget {
+  const _ResponsiveRow({
+    required this.children,
+    required this.wide,
+    this.gap = 16,
+  });
+
+  final List<Widget> children;
+  final bool wide;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) SizedBox(height: gap),
+            children[i],
+          ],
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) SizedBox(width: gap),
+            Expanded(child: children[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Rak
+class LibraryPage extends StatelessWidget {
+  const LibraryPage({
+    super.key,
+    required this.controller,
+    required this.onOpenBook,
+    required this.onImport,
+  });
+
+  final LibraryController controller;
+  final void Function(Book book) onOpenBook;
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final books = controller.books;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  text: '${books.length} ebook di ',
+                  style: AppFonts.sans(size: 12, color: AppColors.muted),
+                  children: [
+                    TextSpan(
+                      text: 'PustakaDrive/',
+                      style: AppFonts.mono(
+                        size: 12,
+                        color: const Color(0xFF334155),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            DarkPillButton(
+              key: const Key('library-import'),
+              label: 'Import',
+              icon: Icons.add,
+              onTap: onImport,
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        BookGrid(
+          books: books,
+          onTap: onOpenBook,
+          captionHeight: 52,
+          captionBuilder: (b) {
+            final p = b.progress;
+            final status = p == 100 ? 'Selesai' : (p == 0 ? 'Baru' : '$p%');
+            final meta = AppFonts.sans(size: 10, color: AppColors.subtle);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  b.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.sans(size: 12.5, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(status, style: meta),
+                    Text('${b.totalPages} hal', style: meta),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Statistik
+class StatsPage extends StatelessWidget {
+  const StatsPage({super.key, required this.wide});
+
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    const palette = [
+      Color(0xFFF1F5F9),
+      Color(0xFFE0F2FE),
+      Color(0xFF7DD3FC),
+      AppColors.brand,
+      AppColors.ink,
+    ];
+    final cellSize = wide ? 22.0 : 16.0;
+
+    Widget stat(String label, Widget value, String sub, {Color? subColor}) {
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: cardDecoration(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: AppFonts.sans(
+                size: 11,
+                weight: FontWeight.w500,
+                color: AppColors.muted,
+              ),
+            ),
+            const SizedBox(height: 6),
+            value,
+            const SizedBox(height: 4),
+            Text(
+              sub,
+              style: AppFonts.sans(
+                size: 10.5,
+                weight: subColor == null ? FontWeight.w400 : FontWeight.w500,
+                color: subColor ?? AppColors.subtle,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final streak = stat(
+      'Reading Streak',
+      Text.rich(
+        TextSpan(
+          text: '14 ',
+          style: AppFonts.sans(size: 36, weight: FontWeight.w600),
+          children: [
+            TextSpan(
+              text: 'hari',
+              style: AppFonts.display(
+                size: 24,
+                italic: true,
+                color: AppColors.subtle,
+              ),
+            ),
+          ],
+        ),
+      ),
+      'Rekor terbaik bulan ini',
+      subColor: AppColors.emeraldDark,
+    );
+    final pages = stat(
+      'Halaman',
+      Text('879', style: AppFonts.sans(size: 24, weight: FontWeight.w600)),
+      '+142 minggu ini',
+    );
+    final duration = stat(
+      'Durasi',
+      Text.rich(
+        TextSpan(
+          text: '6.5 ',
+          style: AppFonts.sans(size: 24, weight: FontWeight.w600),
+          children: [
+            TextSpan(
+              text: 'jam',
+              style: AppFonts.sans(size: 12, color: AppColors.subtle),
+            ),
+          ],
+        ),
+      ),
+      '55 mnt / hari',
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (wide)
+          _ResponsiveRow(wide: true, children: [streak, pages, duration])
+        else ...[
+          streak,
+          const SizedBox(height: 12),
+          _ResponsiveRow(wide: true, gap: 12, children: [pages, duration]),
+        ],
+        const SizedBox(height: 16),
+        Container(
+          key: const Key('stats-heatmap'),
+          padding: const EdgeInsets.all(20),
+          decoration: cardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Heatmap 9 Minggu',
+                    style: AppFonts.sans(size: 13, weight: FontWeight.w600),
+                  ),
+                  Text(
+                    'Otomatis',
+                    style: AppFonts.sans(size: 10, color: AppColors.subtle),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Center(
+                child: Wrap(
+                  direction: Axis.vertical,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (var row = 0; row < 7; row++)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var col = 0; col < 9; col++)
+                            Container(
+                              width: cellSize,
+                              height: cellSize,
+                              margin: const EdgeInsets.only(right: 6),
+                              decoration: BoxDecoration(
+                                color: palette[_level(row * 9 + col)],
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  static int _level(int i) =>
+      (i * 7 + (i % 5) * 3) % 10 > 3 ? ((i * 3) % 4) + 1 : 0;
+}
+
+// ---------------------------------------------------------------- Catatan
+class NotesPage extends StatelessWidget {
+  const NotesPage({super.key, required this.controller, required this.wide});
+
+  final LibraryController controller;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final hs = controller.highlights;
+    final cards = [
+      for (final h in hs)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: cardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      h.bookTitle,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.sans(size: 11, weight: FontWeight.w600),
+                    ),
+                  ),
+                  Text(
+                    'Hal ${h.page}',
+                    style: AppFonts.mono(size: 10, color: AppColors.subtle),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.only(left: 12),
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: h.accent, width: 2)),
+                ),
+                child: Text(
+                  '"${h.quote}"',
+                  style: AppFonts.serif(
+                    size: 13.5,
+                    italic: true,
+                    height: 1.6,
+                    color: const Color(0xFF1E293B),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                h.note,
+                style: AppFonts.sans(size: 11, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${hs.length} highlight tersimpan',
+              style: AppFonts.sans(size: 12, color: AppColors.muted),
+            ),
+            DarkPillButton(
+              key: const Key('notes-copy-md'),
+              label: 'Salin .md',
+              icon: Icons.copy_rounded,
+              dark: false,
+              onTap: () => showAppToast(context, 'Highlight disalin (.md)'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (wide)
+          LayoutBuilder(
+            builder: (context, c) {
+              final w = (c.maxWidth - 16) / 2;
+              return Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  for (final card in cards) SizedBox(width: w, child: card),
+                ],
+              );
+            },
+          )
+        else
+          for (final card in cards)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: card),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Drive
+class DrivePage extends StatelessWidget {
+  const DrivePage({super.key, required this.wide});
+
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final connection = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'BYOS ARCHITECTURE',
+                      style: AppFonts.sans(
+                        size: 10,
+                        weight: FontWeight.w600,
+                        color: AppColors.emeraldDark,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Google Drive Terhubung',
+                      style: AppFonts.sans(size: 15, weight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              const _ScopeChip(),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text.rich(
+            TextSpan(
+              style: AppFonts.sans(
+                size: 12,
+                color: AppColors.muted,
+                height: 1.6,
+              ),
+              children: [
+                const TextSpan(
+                  text: 'File fisik PDF & EPUB 100% berada di folder ',
+                ),
+                TextSpan(
+                  text: 'PustakaDrive/',
+                  style: AppFonts.mono(
+                    size: 12,
+                    color: const Color(0xFF1E293B),
+                  ),
+                ),
+                const TextSpan(
+                  text:
+                      '. Aplikasi hanya menyimpan ID file, posisi halaman '
+                      'terakhir, dan catatan.',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final storage = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ruang Penyimpanan',
+                      style: AppFonts.sans(size: 13, weight: FontWeight.w600),
+                    ),
+                    Text(
+                      'raka.aditya@gmail.com',
+                      style: AppFonts.sans(size: 11, color: AppColors.subtle),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '186 MB',
+                style: AppFonts.sans(
+                  size: 11,
+                  weight: FontWeight.w600,
+                  color: AppColors.brand,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: const SizedBox(
+              height: 8,
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 24,
+                    child: ColoredBox(color: Color(0xFFCBD5E1)),
+                  ),
+                  Expanded(flex: 5, child: ColoredBox(color: AppColors.brand)),
+                  Expanded(flex: 71, child: ColoredBox(color: AppColors.track)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '4.2 GB terpakai',
+                style: AppFonts.sans(size: 10.5, color: AppColors.muted),
+              ),
+              Text(
+                '15 GB total',
+                style: AppFonts.sans(size: 10.5, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ResponsiveRow(wide: wide, children: [connection, storage]),
+        const SizedBox(height: 16),
+        Align(
+          alignment: wide ? Alignment.centerLeft : Alignment.center,
+          child: SizedBox(
+            width: wide ? 260 : double.infinity,
+            child: OutlinedButton(
+              key: const Key('drive-verify'),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF1E293B),
+                side: const BorderSide(color: AppColors.line),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: () =>
+                  showAppToast(context, 'Koneksi Drive terverifikasi!'),
+              child: Text(
+                'Verifikasi Ulang Koneksi',
+                style: AppFonts.sans(size: 12.5, weight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ScopeChip extends StatelessWidget {
+  const _ScopeChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.emeraldSoft,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        'drive.file',
+        style: AppFonts.mono(
+          size: 10,
+          weight: FontWeight.w600,
+          color: const Color(0xFF047857),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,657 @@
+import 'package:flutter/material.dart';
+
+import '../data/library_controller.dart';
+import '../data/models.dart';
+import '../pages/home_page.dart';
+import '../pages/other_pages.dart';
+import '../pages/reader_page.dart';
+import '../widgets/drive_picker.dart';
+import 'theme.dart';
+
+/// One app, two layouts that share the same pages and state:
+/// - width < [kWideBreakpoint]: mobile (header + 5-tab bottom nav, sheet picker)
+/// - width >= [kWideBreakpoint]: web (sidebar + top bar, dialog picker)
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, this.controller});
+
+  final LibraryController? controller;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  late final LibraryController _c = widget.controller ?? LibraryController();
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    if (widget.controller == null) _c.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _navigate(AppRoute r) {
+    _c.navigate(r);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _openBook(Book b) {
+    _c.openBook(b);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => ReaderPage(controller: _c, book: b),
+      ),
+    );
+  }
+
+  void _openPicker(bool wide) => showDrivePicker(context, _c, wide: wide);
+
+  Widget _page(bool wide) => switch (_c.route) {
+    AppRoute.beranda => HomePage(
+      controller: _c,
+      onOpenBook: _openBook,
+      wide: wide,
+    ),
+    AppRoute.perpustakaan => LibraryPage(
+      controller: _c,
+      onOpenBook: _openBook,
+      onImport: () => _openPicker(wide),
+    ),
+    AppRoute.statistik => StatsPage(wide: wide),
+    AppRoute.catatan => NotesPage(controller: _c, wide: wide),
+    AppRoute.drive => DrivePage(wide: wide),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _c,
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= kWideBreakpoint;
+          return wide ? _buildWeb() : _buildMobile();
+        },
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ mobile
+  Widget _buildMobile() {
+    return Scaffold(
+      key: const Key('layout-mobile'),
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              decoration: const BoxDecoration(
+                color: Color(0xE6FAFAFB),
+                border: Border(bottom: BorderSide(color: AppColors.line)),
+              ),
+              child: Row(
+                children: [
+                  const _BrandMark(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _c.route == AppRoute.beranda
+                              ? 'PustakaDrive'
+                              : _c.route.title,
+                          key: const Key('header-title'),
+                          style: AppFonts.sans(
+                            size: 15,
+                            weight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const _SyncedLabel(),
+                      ],
+                    ),
+                  ),
+                  _RoundAddButton(onTap: () => _openPicker(false)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                child: _page(false),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _BottomNav(current: _c.route, onTap: _navigate),
+    );
+  }
+
+  // --------------------------------------------------------------------- web
+  Widget _buildWeb() {
+    return Scaffold(
+      key: const Key('layout-web'),
+      backgroundColor: AppColors.canvas,
+      body: Row(
+        children: [
+          _Sidebar(
+            current: _c.route,
+            onNavigate: _navigate,
+            onShelf: (f) {
+              _navigate(AppRoute.beranda);
+              _c.setShelfFilter(f);
+            },
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                Container(
+                  height: 64,
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  decoration: const BoxDecoration(
+                    color: Color(0xD9FAFAFB),
+                    border: Border(bottom: BorderSide(color: AppColors.line)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _c.route.title,
+                          key: const Key('header-title'),
+                          style: AppFonts.sans(
+                            size: 15,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.line),
+                        ),
+                        child: Row(
+                          children: [
+                            const _Dot(color: AppColors.emerald),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Cloud Sync',
+                              style: AppFonts.sans(
+                                size: 11,
+                                weight: FontWeight.w500,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton.icon(
+                        key: const Key('add-from-drive'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.ink,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        onPressed: () => _openPicker(true),
+                        icon: const Icon(Icons.add, size: 16),
+                        label: Text(
+                          'Tambah dari Drive',
+                          style: AppFonts.sans(
+                            size: 12,
+                            weight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.all(40),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1152),
+                        child: _page(true),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- parts
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Icon(
+        Icons.menu_book_outlined,
+        size: 16,
+        color: Colors.white,
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 6,
+    height: 6,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
+}
+
+class _SyncedLabel extends StatelessWidget {
+  const _SyncedLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const _Dot(color: AppColors.emerald),
+        const SizedBox(width: 4),
+        Text(
+          'drive.file · synced',
+          style: AppFonts.sans(
+            size: 10,
+            weight: FontWeight.w500,
+            color: AppColors.emeraldDark,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RoundAddButton extends StatelessWidget {
+  const _RoundAddButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.ink,
+      shape: const CircleBorder(),
+      child: InkWell(
+        key: const Key('add-from-drive'),
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: const SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(Icons.add, size: 18, color: Colors.white),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({required this.current, required this.onTap});
+
+  final AppRoute current;
+  final void Function(AppRoute route) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xF2FFFFFF),
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          child: Row(
+            children: [
+              for (final r in AppRoute.values)
+                Expanded(
+                  child: InkWell(
+                    key: Key('nav-${r.name}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => onTap(r),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            r.icon,
+                            size: 22,
+                            color: r == current
+                                ? AppColors.ink
+                                : AppColors.subtle,
+                          ),
+                          const SizedBox(height: 2),
+                          Container(
+                            width: 4,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: r == current
+                                  ? AppColors.brand
+                                  : Colors.transparent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            r.shortLabel,
+                            style: AppFonts.sans(
+                              size: 10,
+                              weight: r == current
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: r == current
+                                  ? AppColors.ink
+                                  : AppColors.subtle,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.current,
+    required this.onNavigate,
+    required this.onShelf,
+  });
+
+  final AppRoute current;
+  final void Function(AppRoute route) onNavigate;
+  final void Function(String filter) onShelf;
+
+  @override
+  Widget build(BuildContext context) {
+    final groupLabel = AppFonts.sans(
+      size: 10,
+      weight: FontWeight.w600,
+      color: AppColors.subtle,
+      letterSpacing: 1,
+    );
+
+    Widget item({
+      required Key key,
+      required Widget leading,
+      required String label,
+      required bool active,
+      required VoidCallback onTap,
+    }) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Material(
+          color: active ? const Color(0xFFF1F5F9) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(8),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Row(
+                children: [
+                  leading,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.sans(
+                        size: 13,
+                        weight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: active ? AppColors.ink : AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      key: const Key('sidebar'),
+      width: 248,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(right: BorderSide(color: AppColors.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.line)),
+            ),
+            child: Row(
+              children: [
+                const _BrandMark(),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PustakaDrive',
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.sans(size: 14, weight: FontWeight.w600),
+                      ),
+                      Text(
+                        'v2 · Quiet Reader',
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.sans(
+                          size: 11,
+                          weight: FontWeight.w500,
+                          color: AppColors.subtle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, bottom: 8),
+                  child: Text('NAVIGASI', style: groupLabel),
+                ),
+                for (final r in AppRoute.values)
+                  item(
+                    key: Key('nav-${r.name}'),
+                    leading: Icon(
+                      r.icon,
+                      size: 18,
+                      color: r == current ? AppColors.ink : AppColors.subtle,
+                    ),
+                    label: r == AppRoute.perpustakaan
+                        ? 'Perpustakaan'
+                        : r.title,
+                    active: r == current,
+                    onTap: () => onNavigate(r),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, top: 28, bottom: 8),
+                  child: Text('SMART SHELVES', style: groupLabel),
+                ),
+                for (final (label, color) in const [
+                  ('Sedang Dibaca', AppColors.brand),
+                  ('Sering Dibaca', AppColors.emerald),
+                  ('Belum Disentuh', AppColors.amber),
+                ])
+                  item(
+                    key: Key('sidebar-shelf-$label'),
+                    leading: _Dot(color: color),
+                    label: label,
+                    active: false,
+                    onTap: () => onShelf(label),
+                  ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.line)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Material(
+                  color: const Color(0x99ECFDF5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: Color(0x99A7F3D0)),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => onNavigate(AppRoute.drive),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.verified_user_outlined,
+                                size: 14,
+                                color: Color(0xFF047857),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Scope: drive.file',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppFonts.sans(
+                                    size: 12,
+                                    weight: FontWeight.w600,
+                                    color: const Color(0xFF047857),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Hanya folder PustakaDrive/',
+                            style: AppFonts.sans(
+                              size: 11,
+                              color: const Color(0xBF047857),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: AppColors.ink,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        'RA',
+                        style: AppFonts.sans(
+                          size: 11,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Raka Aditya',
+                            style: AppFonts.sans(
+                              size: 12,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'raka.aditya@gmail.com',
+                            overflow: TextOverflow.ellipsis,
+                            style: AppFonts.sans(
+                              size: 11,
+                              color: AppColors.subtle,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
