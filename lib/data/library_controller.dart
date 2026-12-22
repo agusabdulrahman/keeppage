@@ -11,7 +11,7 @@ extension AppRouteInfo on AppRoute {
     AppRoute.perpustakaan => 'Perpustakaan',
     AppRoute.statistik => 'Statistik Baca',
     AppRoute.catatan => 'Catatan',
-    AppRoute.drive => 'Koneksi Drive',
+    AppRoute.drive => 'Profil',
   };
 
   String get shortLabel => switch (this) {
@@ -19,7 +19,7 @@ extension AppRouteInfo on AppRoute {
     AppRoute.perpustakaan => 'Rak',
     AppRoute.statistik => 'Statistik',
     AppRoute.catatan => 'Catatan',
-    AppRoute.drive => 'Drive',
+    AppRoute.drive => 'Profil',
   };
 
   IconData get icon => switch (this) {
@@ -27,7 +27,7 @@ extension AppRouteInfo on AppRoute {
     AppRoute.perpustakaan => Icons.auto_stories_outlined,
     AppRoute.statistik => Icons.bar_chart_rounded,
     AppRoute.catatan => Icons.edit_note_rounded,
-    AppRoute.drive => Icons.storage_rounded,
+    AppRoute.drive => Icons.person_outline_rounded,
   };
 }
 

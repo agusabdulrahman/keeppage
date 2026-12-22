@@ -28,6 +28,20 @@ void main() {
     expect(find.text('Heatmap 9 Minggu'), findsOneWidget);
   });
 
+  testWidgets('profil tab shows the account without storage sizes', (
+    tester,
+  ) async {
+    await pumpAt(tester, const Size(393, 844));
+
+    await tester.tap(find.byKey(const Key('nav-drive')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-account')), findsOneWidget);
+    expect(find.text('Raka Aditya'), findsOneWidget);
+    expect(find.byKey(const Key('drive-manage')), findsOneWidget);
+    expect(find.byKey(const Key('export-notes')), findsOneWidget);
+    expect(find.textContaining('15 GB'), findsNothing);
+  });
+
   testWidgets('wide screen uses the web layout with sidebar', (tester) async {
     await pumpAt(tester, const Size(1440, 900));
 
