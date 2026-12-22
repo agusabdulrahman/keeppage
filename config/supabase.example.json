@@ -2,5 +2,6 @@
   "SUPABASE_URL": "https://<project-ref>.supabase.co",
   "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_...",
   "GOOGLE_WEB_CLIENT_ID": "<project-number>-<id>.apps.googleusercontent.com",
-  "GOOGLE_API_KEY": "AIza... (restricted to Google Picker API + your web origin)"
+  "GOOGLE_API_KEY": "AIza... (restricted to Google Picker API + your web origin)",
+  "REVENUECAT_API_KEY": "goog_... (RevenueCat public SDK key, Android)"
 }

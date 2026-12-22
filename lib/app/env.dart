@@ -26,6 +26,14 @@ abstract final class Env {
   static bool get hasDrivePicker =>
       googleApiKey.isNotEmpty && googleWebClientId.isNotEmpty;
 
+  /// RevenueCat public SDK key (`goog_...` for Android). A `test_...` key is the
+  /// Test Store and must not ship in a release build.
+  static const String revenueCatApiKey = String.fromEnvironment(
+    'REVENUECAT_API_KEY',
+  );
+
+  static bool get hasRevenueCat => revenueCatApiKey.isNotEmpty;
+
   static bool get hasSupabase =>
       supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 }

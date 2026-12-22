@@ -16,6 +16,7 @@ import '../data/highlights_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../data/reading_stats.dart';
+import '../data/subscription_service.dart';
 import '../pages/epub_reader_page.dart';
 import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
@@ -45,6 +46,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late final LibraryController _c = widget.controller ?? LibraryController();
   late final AuthService _auth = widget.auth ?? AuthService();
+  final SubscriptionService _subs = SubscriptionService();
   final ScrollController _scroll = ScrollController();
   String? _loadedForEmail;
 
@@ -59,6 +61,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _auth.addListener(_onAuthChanged);
     _onAuthChanged();
+    unawaited(_startSubscriptions());
   }
 
   /// Back in the app (e.g. from the Drive tab): show the new books.
@@ -71,7 +74,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   /// Signed in → load the user's books from Supabase (once per account);
   /// otherwise keep the sample data.
+  Future<void> _startSubscriptions() async {
+    await _subs.start();
+    await _subs.syncUser(_auth.user?.id);
+  }
+
   void _onAuthChanged() {
+    unawaited(_subs.syncUser(_auth.user?.id));
     final email = _auth.user?.email;
     if (email == null || email == _loadedForEmail) return;
     _loadedForEmail = email;
@@ -204,6 +213,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (widget.auth == null) _auth.dispose();
     if (widget.controller == null) _c.dispose();
     _scroll.dispose();
+    _subs.dispose();
     super.dispose();
   }
 
@@ -457,6 +467,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       email: _auth.user?.email,
       onSignIn: _auth.isConfigured && !_auth.isSignedIn ? _signIn : null,
       onSignOut: _auth.isSignedIn ? _signOut : null,
+      subscription: _subs,
     ),
   };
 

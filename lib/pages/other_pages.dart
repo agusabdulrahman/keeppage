@@ -6,6 +6,7 @@ import '../data/highlights_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../data/reading_stats.dart';
+import '../data/subscription_service.dart';
 import '../widgets/common.dart';
 import '../widgets/legal_links.dart';
 
@@ -457,6 +458,7 @@ class DrivePage extends StatelessWidget {
     this.email,
     this.onSignIn,
     this.onSignOut,
+    this.subscription,
   });
 
   final bool wide;
@@ -469,6 +471,9 @@ class DrivePage extends StatelessWidget {
 
   /// Set when a user is signed in.
   final VoidCallback? onSignOut;
+
+  /// Shows the Pro card when subscriptions are available on this platform.
+  final SubscriptionService? subscription;
 
   @override
   Widget build(BuildContext context) {
@@ -637,6 +642,10 @@ class DrivePage extends StatelessWidget {
             ),
           ),
         ),
+        if (subscription case final subs? when subs.isSupported) ...[
+          const SizedBox(height: 16),
+          _ProCard(subscription: subs),
+        ],
         if (onSignOut != null) ...[
           const SizedBox(height: 8),
           Align(
@@ -659,6 +668,77 @@ class DrivePage extends StatelessWidget {
         const SizedBox(height: 12),
         LegalLinks(center: !wide),
       ],
+    );
+  }
+}
+
+/// Pro status with upgrade (paywall) and manage (Customer Center) actions.
+class _ProCard extends StatelessWidget {
+  const _ProCard({required this.subscription});
+
+  final SubscriptionService subscription;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: subscription,
+      builder: (context, _) {
+        final pro = subscription.isPro;
+        return Container(
+          key: const Key('pro-card'),
+          padding: const EdgeInsets.all(20),
+          decoration: cardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                pro ? 'KEEPPAGE PRO' : 'UPGRADE',
+                style: AppFonts.sans(
+                  size: 10,
+                  weight: FontWeight.w600,
+                  color: AppColors.emeraldDark,
+                  letterSpacing: 0.6,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                pro ? 'Pro aktif' : 'Buka semua fitur Pro',
+                style: AppFonts.sans(size: 15, weight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  FilledButton(
+                    key: const Key('pro-action'),
+                    onPressed: pro
+                        ? subscription.presentCustomerCenter
+                        : subscription.presentPaywall,
+                    child: Text(pro ? 'Kelola langganan' : 'Lihat paket'),
+                  ),
+                  if (!pro) ...[
+                    const SizedBox(width: 8),
+                    TextButton(
+                      key: const Key('pro-restore'),
+                      onPressed: () async {
+                        final ok = await subscription.restore();
+                        if (context.mounted) {
+                          showAppToast(
+                            context,
+                            ok
+                                ? 'Pembelian dipulihkan'
+                                : 'Tidak ada pembelian untuk dipulihkan',
+                          );
+                        }
+                      },
+                      child: const Text('Pulihkan pembelian'),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

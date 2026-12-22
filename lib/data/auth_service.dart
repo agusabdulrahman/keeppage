@@ -14,8 +14,14 @@ const String kMobileRedirect = 'io.supabase.pustakadrive://login-callback';
 
 /// Signed-in user as the UI needs it.
 class AppUser {
-  const AppUser({required this.email, required this.name, this.avatarUrl});
+  const AppUser({
+    required this.id,
+    required this.email,
+    required this.name,
+    this.avatarUrl,
+  });
 
+  final String id;
   final String email;
   final String name;
   final String? avatarUrl;
@@ -31,6 +37,7 @@ class AppUser {
     final meta = u.userMetadata ?? const <String, dynamic>{};
     final email = u.email ?? '';
     return AppUser(
+      id: u.id,
       email: email,
       name:
           (meta['full_name'] as String?) ?? (meta['name'] as String?) ?? email,
