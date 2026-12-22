@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/entry_gate.dart';
 import 'app/env.dart';
 import 'app/theme.dart';
+import 'pages/splash_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +26,7 @@ class KeeppageApp extends StatelessWidget {
       title: 'Keeppage',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      home: const EntryGate(),
+      home: const SplashGate(child: EntryGate()),
     );
   }
 }

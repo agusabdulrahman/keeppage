@@ -24,6 +24,7 @@
 
 | Feature | Location | How to try | Expected result | Marker |
 |---|---|---|---|---|
+| Splash | app start | Open or reload the app | Logo and "Keeppage" animate in (1s per part) with the signature sound (silent on web until the page allows audio, and when the phone is muted), fade out after about 2.5s, then onboarding / login / Beranda | `Key('splash')` |
 | Continue reading | Beranda | Open app | Mobile: 1 card; web: 2 cards side by side | `Key('continue-<bookId>')` |
 | Shelf filter | Beranda | Tap a pill (e.g. **Belum Disentuh**) | Grid shows only matching books | `Key('shelf-<name>')` |
 | Book grid | Beranda, Rak | Resize window | 2 cols (phone) → 3/4/5 cols (web) | `Key('book-<bookId>')` |
