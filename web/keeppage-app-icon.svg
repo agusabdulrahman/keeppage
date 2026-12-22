@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#111827"></rect><g transform="translate(14 14) scale(1.5)"><path d="M6.5 17H17.2C19.3 17 21 15.3 21 13.2C21 11.2 19.5 9.6 17.6 9.4C17.1 6.4 14.5 4.2 11.4 4.2C8 4.2 5.2 6.8 5 10.2C3.3 10.7 2 12.2 2 14.1C2 15.7 3.3 17 5 17H6.5Z" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M9.5 10.5V19.5L12 17.5L14.5 19.5V10.5H9.5Z" fill="#10B981"></path></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img"><title>Keeppage app icon, ink</title>
+<rect width="100" height="100" rx="23" fill="#111827"></rect>
+<path d="M19 35 Q35 30 50 38 Q65 30 81 35 L81 73 Q65 68 50 76 Q35 68 19 73 Z" fill="#FFFFFF" fill-opacity="0.25" transform="translate(0,3)"></path>
+<path d="M17 29 Q34 24 49 32 L49 70 Q34 62 17 66 Z" fill="#FFFFFF"></path>
+<path d="M51 32 Q66 24 83 29 L83 66 Q66 62 51 70 Z" fill="#E5E7EB"></path>
+<polygon points="61,26 71,26 71,52 66,47 61,52" fill="#10B981"></polygon>
+</svg>

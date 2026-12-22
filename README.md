@@ -145,6 +145,27 @@ Aturan kerja:
 - Dilarang mematikan lint dengan `// ignore:` dan sejenisnya; perbaiki akar masalahnya.
 - Alur fitur untuk dicoba manual ada di [`FEATURE_MAP.md`](FEATURE_MAP.md); aturan untuk agen AI di [`AGENTS.md`](AGENTS.md).
 
+## Build Android & rilis Play Store
+
+Identitas aplikasi: nama store **KeepPage: Cloud Ebook Reader**, label launcher `KeepPage`, package `app.keeppage.reader` (tidak bisa diubah lagi setelah dibuat di Play Console).
+
+```bash
+flutter clean
+D="--dart-define-from-file=config/supabase.json"
+flutter build apk --release $D                  # testing: build/app/outputs/flutter-apk/app-release.apk
+flutter build apk --release --split-per-abi $D  # APK per CPU; HP modern pakai app-arm64-v8a-release.apk
+flutter build appbundle --release $D            # Play Store: build/app/outputs/bundle/release/app-release.aab
+flutter run --release $D                        # coba langsung di HP via USB
+```
+
+Catatan:
+
+- **Selalu sertakan `--dart-define-from-file=config/supabase.json`** (salin dari `config/supabase.example.json`). Tanpa itu URL/key Supabase kosong dan aplikasi hanya jalan dengan data contoh. File ini tidak ikut git; nilainya tertanam di APK/AAB, jadi isi hanya kunci publik.
+- Tanpa keystore sendiri, build release ditandatangani debug key: cukup untuk testing APK, **ditolak Play Store**. Sebelum upload AAB, buat upload keystore, isi `android/key.properties`, dan atur `signingConfigs` di `android/app/build.gradle.kts`. Simpan keystore dengan aman; kalau hilang, update aplikasi tidak bisa dirilis.
+- Login Google/Drive di Android butuh OAuth client tipe Android di Google Cloud Console dengan package `app.keeppage.reader` dan SHA-1 keystore (debug untuk testing, upload/Play App Signing untuk rilis).
+- Aplikasi lama dengan package `com.example.pustakadrive` ter-install terpisah; hapus kalau tidak dipakai.
+- Ikon web (favicon, PWA) ada di `web/`, sumbernya `assets/icons/`. Setelah ganti ikon, build ulang web dan bersihkan cache browser/service worker.
+
 ## Batasan saat ini
 
 - Google Drive Picker baru tersedia di web; di Android/iOS belum.

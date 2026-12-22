@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img"><title>Keeppage app icon, dark theme</title>
+<rect x="0.5" y="0.5" width="99" height="99" rx="23" fill="#0B0F17" stroke="#2F3847"></rect>
+<path d="M19 35 Q35 30 50 38 Q65 30 81 35 L81 73 Q65 68 50 76 Q35 68 19 73 Z" fill="#F3F4F6" fill-opacity="0.2" transform="translate(0,3)"></path>
+<path d="M17 29 Q34 24 49 32 L49 70 Q34 62 17 66 Z" fill="#F3F4F6"></path>
+<path d="M51 32 Q66 24 83 29 L83 66 Q66 62 51 70 Z" fill="#D1D5DB"></path>
+<polygon points="61,26 71,26 71,52 66,47 61,52" fill="#34D399"></polygon>
+</svg>
