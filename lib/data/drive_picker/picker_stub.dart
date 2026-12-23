@@ -4,8 +4,17 @@ import 'package:flutter/foundation.dart';
 import '../drive_upload.dart';
 import 'picked_file.dart';
 
-/// Outside the browser only Android can add books (device upload).
-bool get canAddBooks => defaultTargetPlatform == TargetPlatform.android;
+/// Outside the browser only Android and iOS can add books (device upload).
+bool get canAddBooks =>
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Android filters by MIME type; iOS only accepts type identifiers.
+const XTypeGroup kEbookTypes = XTypeGroup(
+  label: 'Ebook',
+  mimeTypes: ['application/pdf', 'application/epub+zip'],
+  uniformTypeIdentifiers: ['com.adobe.pdf', 'org.idpf.epub-container'],
+);
 
 /// The Google Picker is a web component.
 const bool kHasInAppPicker = false;
@@ -21,14 +30,7 @@ Future<List<PickedDriveFile>> pickDriveFiles({
 }
 
 Future<int> chooseLocalFiles() async {
-  _chosen = await openFiles(
-    acceptedTypeGroups: const [
-      XTypeGroup(
-        label: 'Ebook',
-        mimeTypes: ['application/pdf', 'application/epub+zip'],
-      ),
-    ],
-  );
+  _chosen = await openFiles(acceptedTypeGroups: const [kEbookTypes]);
   return _chosen.length;
 }
 

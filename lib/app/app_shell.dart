@@ -438,7 +438,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   /// Signed in on web → choose "Upload dari perangkat" or "Pilih dari
-  /// Drive". Offline → the design's sample picker.
+  /// Drive". Android and iOS open the system file picker (Drive can be listed there).
+  /// Offline → the design's sample picker.
   void _openPicker(bool wide) {
     if (!_auth.isSignedIn) {
       if (_auth.isConfigured) {
@@ -453,17 +454,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       showAppToast(context, 'Tambah buku belum tersedia di perangkat ini');
       return;
     }
+    // No Google Picker outside the web: skip the choice.
+    if (!kHasInAppPicker) {
+      _uploadFromDevice();
+      return;
+    }
     unawaited(
       showAddBookSheet(
         context,
         isIos: isIosBrowser(),
-        driveInBrowser: !kHasInAppPicker,
         // Both run inside the tap: the file dialog needs a user gesture.
         onUpload: _uploadFromDevice,
         onPickFromDrive: () {
-          if (!kHasInAppPicker) {
-            _openWebPicker();
-          } else if (isStandaloneApp()) {
+          if (isStandaloneApp()) {
             _openPickerInBrowserTab();
           } else {
             unawaited(_pickFromDrive());
@@ -483,16 +486,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
     unawaited(launchUrl(url, webOnlyWindowName: '_blank'));
     showAppToast(context, 'Pilih file di tab browser, lalu kembali ke sini');
-  }
-
-  /// The Android app has no Picker: use the web app's, in the browser. The
-  /// shelves reload when the app is resumed.
-  void _openWebPicker() {
-    final url = Uri.parse(
-      kWebAppUrl,
-    ).replace(queryParameters: {'pick': kPickInTabValue});
-    unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
-    showAppToast(context, 'Pilih file di browser, lalu kembali ke sini');
   }
 
   /// Token for Drive, or null after asking the user to sign in again.

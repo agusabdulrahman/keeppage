@@ -1,0 +1,37 @@
+# Unsigned IPA for testing on your own iPhone with Sideloadly, which signs it
+# with your Apple ID. Not for TestFlight or the App Store.
+workflows:
+  ios-sideload:
+    name: iOS unsigned IPA (Sideloadly)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.41.2 # keep in step with .github/workflows/verify.yml
+      xcode: latest
+      cocoapods: default
+      groups:
+        # Codemagic → app → Environment variables, group "keeppage".
+        - keeppage
+    scripts:
+      - name: Write app config
+        script: |
+          : "${SUPABASE_URL:?add it to the keeppage variable group}"
+          : "${SUPABASE_PUBLISHABLE_KEY:?add it to the keeppage variable group}"
+          printf '{"SUPABASE_URL":"%s","SUPABASE_PUBLISHABLE_KEY":"%s"}\n' \
+            "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" > config/supabase.json
+      - name: Get packages
+        script: flutter pub get
+      - name: Test
+        script: flutter test
+      - name: Build iOS without signing
+        script: |
+          flutter build ios --release --no-codesign \
+            --dart-define-from-file=config/supabase.json
+      - name: Package IPA
+        script: |
+          mkdir -p build/sideload/Payload
+          cp -R build/ios/iphoneos/Runner.app build/sideload/Payload/
+          cd build/sideload
+          zip -qry Keeppage-unsigned.ipa Payload
+    artifacts:
+      - build/sideload/Keeppage-unsigned.ipa

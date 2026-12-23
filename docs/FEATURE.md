@@ -60,8 +60,8 @@ Path file relatif terhadap `lib/`. Cara menguji tiap fitur ada di [`FEATURE_MAP.
 ### Tambah buku
 - ✅ Upload PDF/EPUB dari perangkat ke folder `Keeppage` di Drive (web).
 - ✅ Pilih dari Google Drive (web). Di iPhone/iPad perlu mengizinkan pelacakan lintas situs.
-- 🟡 Tambah buku di aplikasi Android: upload dari perangkat; pilih dari Drive dibuka lewat web di browser.
-- ⬜ Tambah buku di aplikasi iOS.
+- 🟡 Tambah buku di aplikasi Android: Import langsung membuka pemilih file (termasuk Google Drive), tanpa pindah ke web. Belum diuji di perangkat.
+- 🟡 Tambah buku di aplikasi iOS: Import membuka aplikasi Files, sama seperti Android. Belum diuji di perangkat.
 
 ### Reader
 - ✅ PDF dari Drive, posisi baca tersimpan.
