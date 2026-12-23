@@ -60,7 +60,8 @@ Path file relatif terhadap `lib/`. Cara menguji tiap fitur ada di [`FEATURE_MAP.
 ### Tambah buku
 - ✅ Upload PDF/EPUB dari perangkat ke folder `Keeppage` di Drive (web).
 - ✅ Pilih dari Google Drive (web). Di iPhone/iPad perlu mengizinkan pelacakan lintas situs.
-- ⬜ Tambah buku di aplikasi Android/iOS.
+- 🟡 Tambah buku di aplikasi Android: upload dari perangkat; pilih dari Drive dibuka lewat web di browser.
+- ⬜ Tambah buku di aplikasi iOS.
 
 ### Reader
 - ✅ PDF dari Drive, posisi baca tersimpan.
@@ -72,6 +73,7 @@ Path file relatif terhadap `lib/`. Cara menguji tiap fitur ada di [`FEATURE_MAP.
 - ⬜ EPUB ber-DRM.
 
 ### Langganan Pro
+- 🚫 Disembunyikan sampai app ada di Play Store. Nyalakan dengan `"ENABLE_SUBSCRIPTIONS": true` dan key `goog_...` di `config/supabase.json`.
 - ✅ Paywall, pulihkan pembelian, dan Customer Center (Android/iOS dengan key RevenueCat).
 - ✅ Batas 2 buku aktif dan Statistik terkunci untuk akun gratis.
 - 🚫 Di web disembunyikan, tanpa batasan.
