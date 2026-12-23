@@ -51,7 +51,10 @@ void main() {
   testWidgets('drive picker adds a book to the library', (tester) async {
     await pumpAt(tester, const Size(393, 844));
 
-    await tester.tap(find.byKey(const Key('add-from-drive')));
+    expect(find.byIcon(Icons.add), findsNothing);
+    await tester.tap(find.byKey(const Key('nav-perpustakaan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('library-import')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('drive-picker')), findsOneWidget);
 

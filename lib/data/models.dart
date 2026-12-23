@@ -62,6 +62,9 @@ class Book {
   /// Short-lived signed URL for [coverPath], shown by BookCover.
   final String? coverImageUrl;
 
+  /// True while the cover is being made from the Drive file.
+  bool coverLoading = false;
+
   /// Times opened (`books.open_count`), for the "Sering Dibaca" shelf.
   int openCount;
 
@@ -113,7 +116,13 @@ class Highlight {
     required this.date,
     this.id,
     this.location,
+    this.bookId,
+    this.epubCfi,
   });
+
+  /// The book and position it was saved at, to colour it in the reader.
+  final String? bookId;
+  final String? epubCfi;
 
   /// Row id in `public.highlights`; null for the sample highlights.
   final String? id;

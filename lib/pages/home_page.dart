@@ -11,11 +11,13 @@ class HomePage extends StatelessWidget {
     required this.controller,
     required this.onOpenBook,
     required this.wide,
+    required this.onImport,
   });
 
   final LibraryController controller;
   final void Function(Book book) onOpenBook;
   final bool wide;
+  final VoidCallback onImport;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +25,7 @@ class HomePage extends StatelessWidget {
     // Web shows up to two "continue reading" cards side by side; mobile one.
     final continueBooks = wide
         ? controller.inProgress.take(2).toList()
-        : [controller.heroBook];
+        : [if (controller.books.isNotEmpty) controller.heroBook];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,86 +56,96 @@ class HomePage extends StatelessWidget {
           style: AppFonts.sans(size: wide ? 14 : 12, color: AppColors.muted),
         ),
         SizedBox(height: wide ? 32 : 24),
-        if (wide) ...[
-          const SectionLabel('Lanjutkan Membaca'),
-          const SizedBox(height: 14),
-        ],
-        _ContinueRow(books: continueBooks, onOpenBook: onOpenBook, wide: wide),
-        SizedBox(height: wide ? 40 : 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const SectionLabel('Smart Shelves'),
-            Text(
-              '${list.length} buku',
-              style: AppFonts.sans(size: 11, color: AppColors.subtle),
+        if (controller.books.isEmpty)
+          EmptyShelf(onImport: onImport)
+        else ...[
+          if (continueBooks.isNotEmpty) ...[
+            if (wide) ...[
+              const SectionLabel('Lanjutkan Membaca'),
+              const SizedBox(height: 14),
+            ],
+            _ContinueRow(
+              books: continueBooks,
+              onOpenBook: onOpenBook,
+              wide: wide,
             ),
+            SizedBox(height: wide ? 40 : 24),
           ],
-        ),
-        const SizedBox(height: 14),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (final f in kShelfFilters)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: FilterPill(
-                    key: Key('shelf-$f'),
-                    label: f,
-                    selected: controller.shelfFilter == f,
-                    onTap: () => controller.setShelfFilter(f),
+              const SectionLabel('Smart Shelves'),
+              Text(
+                '${list.length} buku',
+                style: AppFonts.sans(size: 11, color: AppColors.subtle),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final f in kShelfFilters)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: FilterPill(
+                      key: Key('shelf-$f'),
+                      label: f,
+                      selected: controller.shelfFilter == f,
+                      onTap: () => controller.setShelfFilter(f),
+                    ),
                   ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          BookGrid(
+            books: list,
+            onTap: onOpenBook,
+            captionBuilder: (b) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  b.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.sans(size: 12.5, weight: FontWeight.w600),
                 ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        BookGrid(
-          books: list,
-          onTap: onOpenBook,
-          captionBuilder: (b) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                b.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppFonts.sans(size: 12.5, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                b.author,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppFonts.sans(size: 10.5, color: AppColors.muted),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: ProgressTrack(
-                      percent: b.progress,
-                      color: b.progress == 100
-                          ? AppColors.emerald
-                          : AppColors.brand,
-                      trackColor: const Color(0xCCE2E8F0),
+                const SizedBox(height: 2),
+                Text(
+                  b.author,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.sans(size: 10.5, color: AppColors.muted),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ProgressTrack(
+                        percent: b.progress,
+                        color: b.progress == 100
+                            ? AppColors.emerald
+                            : AppColors.brand,
+                        trackColor: const Color(0xCCE2E8F0),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${b.progress}%',
-                    style: AppFonts.sans(
-                      size: 9.5,
-                      weight: FontWeight.w500,
-                      color: AppColors.subtle,
+                    const SizedBox(width: 8),
+                    Text(
+                      '${b.progress}%',
+                      style: AppFonts.sans(
+                        size: 9.5,
+                        weight: FontWeight.w500,
+                        color: AppColors.subtle,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

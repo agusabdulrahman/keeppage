@@ -100,6 +100,36 @@ class ReaderTopBar extends StatelessWidget {
   }
 }
 
+/// Shown after opening a highlight: back to where the user was reading.
+class ReaderReturnButton extends StatelessWidget {
+  const ReaderReturnButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: 8,
+      left: 0,
+      right: 0,
+      child: Center(
+        child: FilledButton.icon(
+          key: const Key('reader-return'),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
+          onPressed: onPressed,
+          icon: const Icon(Icons.undo_rounded, size: 16),
+          label: Text(label),
+        ),
+      ),
+    );
+  }
+}
+
 class ReaderFooter extends StatelessWidget {
   const ReaderFooter({
     super.key,

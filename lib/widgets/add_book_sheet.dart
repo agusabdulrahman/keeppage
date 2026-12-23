@@ -13,6 +13,7 @@ Future<void> showAddBookSheet(
   required VoidCallback onUpload,
   required VoidCallback onPickFromDrive,
   bool isIos = false,
+  bool driveInBrowser = false,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -87,6 +88,8 @@ Future<void> showAddBookSheet(
                 subtitle: isIos
                     ? 'Di iPhone/iPad, izinkan pelacakan lintas situs untuk '
                           'browser ini di Pengaturan'
+                    : driveInBrowser
+                    ? 'Dibuka di browser. Masuk dengan akun yang sama'
                     : 'File yang sudah ada di Drive Anda',
                 onTap: onPickFromDrive,
               ),

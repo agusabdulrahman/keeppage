@@ -170,7 +170,7 @@ Catatan:
 
 ## Batasan saat ini
 
-- Google Drive Picker baru tersedia di web; di Android/iOS belum.
-- Highlight baru untuk EPUB; teks yang sudah di-highlight belum diberi warna di dalam reader.
+- Google Drive Picker hanya ada di web. Aplikasi Android bisa upload dari perangkat; memilih file yang sudah ada di Drive dibuka lewat web di browser. Di iOS belum bisa menambah buku.
+- PDF hasil scan (tanpa teks) tidak bisa di-highlight.
 - Reader EPUB menampilkan teks saja (gambar dan tabel di dalam buku belum).
 - EPUB ber-DRM tidak bisa dibuka.

@@ -6,6 +6,7 @@ import '../data/highlights_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../data/reading_stats.dart';
+import '../widgets/book_sheets.dart';
 import '../widgets/common.dart';
 
 /// Lays children in [columns] equal columns when [wide], else stacks them.
@@ -54,15 +55,38 @@ class LibraryPage extends StatelessWidget {
     required this.controller,
     required this.onOpenBook,
     required this.onImport,
+    this.onDelete,
   });
 
   final LibraryController controller;
   final void Function(Book book) onOpenBook;
   final VoidCallback onImport;
 
+  /// Set when signed in: shows the three-dot menu on each book.
+  final ValueChanged<List<Book>>? onDelete;
+
+  Future<void> _menu(
+    BuildContext context,
+    Book book,
+    ValueChanged<List<Book>> delete,
+  ) async {
+    switch (await showBookMenu(context, book)) {
+      case BookAction.resume:
+        onOpenBook(book);
+      case BookAction.select:
+        controller.select({book.id});
+      case BookAction.delete:
+        delete([book]);
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final books = controller.books;
+    final delete = onDelete;
+    final selection = controller.selection;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -85,45 +109,113 @@ class LibraryPage extends StatelessWidget {
                 ),
               ),
             ),
-            DarkPillButton(
-              key: const Key('library-import'),
-              label: 'Import',
-              icon: Icons.add,
-              onTap: onImport,
-            ),
+            if (selection == null)
+              DarkPillButton(
+                key: const Key('library-import'),
+                label: 'Import',
+                icon: Icons.add,
+                onTap: onImport,
+              ),
           ],
         ),
         const SizedBox(height: 20),
-        BookGrid(
-          books: books,
-          onTap: onOpenBook,
-          captionHeight: 52,
-          captionBuilder: (b) {
-            final p = b.progress;
-            final status = p == 100 ? 'Selesai' : (p == 0 ? 'Baru' : '$p%');
-            final meta = AppFonts.sans(size: 10, color: AppColors.subtle);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  b.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.sans(size: 12.5, weight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(status, style: meta),
-                    Text('${b.totalPages} hal', style: meta),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
+        if (books.isEmpty)
+          EmptyShelf(onImport: onImport)
+        else
+          BookGrid(
+            books: books,
+            onTap: selection == null
+                ? onOpenBook
+                : (b) => controller.toggleSelected(b.id),
+            captionHeight: 76,
+            coverOverlay: selection == null
+                ? null
+                : (b) => _SelectionMark(selected: selection.contains(b.id)),
+            captionBuilder: (b) {
+              final meta = AppFonts.sans(size: 11, color: AppColors.muted);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ProgressTrack(percent: b.progress, color: AppColors.emerald),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              b.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.sans(
+                                size: 13,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              '${b.progress}% · ${b.totalPages} hal',
+                              style: meta,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (delete != null && selection == null)
+                        InkResponse(
+                          key: Key('book-menu-${b.id}'),
+                          onTap: () => _menu(context, b, delete),
+                          child: const SizedBox(
+                            width: 32,
+                            height: 36,
+                            child: Icon(
+                              Icons.more_vert_rounded,
+                              size: 20,
+                              color: AppColors.muted,
+                              semanticLabel: 'Opsi buku',
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
       ],
+    );
+  }
+}
+
+/// Check circle and ring over a cover while picking books.
+class _SelectionMark extends StatelessWidget {
+  const _SelectionMark({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.topRight,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: selected
+            ? Border.all(color: AppColors.emeraldDark, width: 3)
+            : null,
+      ),
+      child: Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: selected ? AppColors.emeraldDark : Colors.black26,
+          border: Border.all(color: Colors.white, width: 2),
+        ),
+        child: selected
+            ? const Icon(Icons.check, size: 14, color: Colors.white)
+            : null,
+      ),
     );
   }
 }
@@ -299,6 +391,7 @@ class NotesPage extends StatelessWidget {
     required this.controller,
     required this.wide,
     this.onDelete,
+    this.onOpen,
   });
 
   final LibraryController controller;
@@ -306,6 +399,9 @@ class NotesPage extends StatelessWidget {
 
   /// Set when signed in: shows a delete button on each highlight.
   final ValueChanged<Highlight>? onDelete;
+
+  /// Opens the book where the highlight was made.
+  final ValueChanged<Highlight>? onOpen;
 
   Future<void> _copyMarkdown(BuildContext context, List<Highlight> hs) async {
     await Clipboard.setData(ClipboardData(text: highlightsMarkdown(hs)));
@@ -316,6 +412,7 @@ class NotesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final hs = controller.highlights;
     final delete = onDelete;
+    final open = onOpen;
     final cards = [
       for (final h in hs)
         Container(
@@ -371,6 +468,25 @@ class NotesPage extends StatelessWidget {
                 Text(
                   h.note,
                   style: AppFonts.sans(size: 11, color: AppColors.muted),
+                ),
+              ],
+              // Sample highlights have no book to open.
+              if (open != null && h.bookId != null) ...[
+                const SizedBox(height: 6),
+                InkWell(
+                  key: Key('highlight-open-${h.id}'),
+                  onTap: () => open(h),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Buka ${h.locationLabel} →',
+                      style: AppFonts.sans(
+                        size: 12,
+                        weight: FontWeight.w600,
+                        color: AppColors.brand,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ],

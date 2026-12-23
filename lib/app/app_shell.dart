@@ -15,6 +15,7 @@ import '../data/drive_picker/drive_picker.dart';
 import '../data/highlights_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
+import '../data/new_books.dart';
 import '../data/reading_stats.dart';
 import '../data/subscription_service.dart';
 import '../pages/epub_reader_page.dart';
@@ -23,6 +24,10 @@ import '../pages/other_pages.dart';
 import '../pages/pdf_reader_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/reader_page.dart';
+import '../data/undoable_delete.dart';
+import '../widgets/book_sheets.dart';
+import '../widgets/highlight_sheet.dart';
+import '../widgets/selection_bars.dart';
 import '../widgets/add_book_sheet.dart';
 import '../widgets/drive_picker.dart';
 import '../widgets/legal_links.dart';
@@ -74,6 +79,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// Back in the app (e.g. from the Drive tab): show the new books.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Don't lose a confirmed deletion if the app is closed while waiting.
+    if (state == AppLifecycleState.paused) unawaited(_removal.commit());
     if (state == AppLifecycleState.resumed && _auth.isSignedIn) {
       unawaited(_loadRemoteBooks());
     }
@@ -91,8 +98,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final email = _auth.user?.email;
     if (email == null || email == _loadedForEmail) return;
     _loadedForEmail = email;
+    _newBooks.reset();
     _c
       ..setLoading(true)
+      ..replaceBooks(const [])
       ..replaceHighlights(const []);
     unawaited(_loadRemoteBooks().whenComplete(() => _c.setLoading(false)));
     if (_pickTab) unawaited(_pickFromDrive(closeTabWhenDone: true));
@@ -104,8 +113,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         Supabase.instance.client,
       ).fetchBooks();
       if (!mounted) return;
-      _c.replaceBooks(books);
-      unawaited(_makeMissingCovers(books));
+      _c.replaceBooks([
+        for (final b in books)
+          if (!_removal.hiddenIds.contains(b.id)) b,
+      ]);
+      final added = _newBooks.addedIn(books.map((b) => b.id));
+      unawaited(_makeMissingCovers(books, spinnerFor: added));
       unawaited(_loadStats());
       unawaited(_loadHighlights());
     } on Exception catch (e) {
@@ -140,6 +153,32 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
+  late final UndoableDelete _removal = UndoableDelete(
+    _c,
+    delete: (b) => BooksRepository(Supabase.instance.client).deleteBook(b),
+    onDeleted: () {
+      if (!mounted) return;
+      // Their highlights and reading sessions are gone too.
+      unawaited(_loadHighlights());
+      unawaited(_loadStats());
+    },
+    onError: (e) {
+      if (mounted) showAppToast(context, 'Gagal menghapus: $e');
+    },
+  );
+
+  Future<void> _deleteBooks(List<Book> books) async {
+    if (!await confirmDeleteBooks(context, books) || !mounted) return;
+    _c.endSelection();
+    _removal.remove(books);
+    showUndoToast(
+      context,
+      '${books.length} buku dihapus dari rak',
+      duration: UndoableDelete.window,
+      onUndo: _removal.undo,
+    );
+  }
+
   /// Real reading stats once signed in; null shows the design's sample.
   ReadingStats? _stats;
 
@@ -161,44 +200,66 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   /// Book ids whose cover was already tried in this session.
   final Set<String> _coverTried = {};
+  final List<Book> _coverQueue = [];
+  final Set<String> _coverPending = {};
+  final NewBooks _newBooks = NewBooks();
   bool _makingCovers = false;
 
   /// Reads the real cover, title and author from each Drive file that has
   /// none yet (new books right after the Picker, older books once), one
-  /// file at a time in the background, then reloads the shelves.
-  Future<void> _makeMissingCovers(List<Book> books) async {
-    if (_makingCovers) return;
+  /// file at a time in the background, then reloads the shelves. Only the
+  /// books in [spinnerFor] show it; older ones are retried quietly.
+  Future<void> _makeMissingCovers(
+    List<Book> books, {
+    required Set<String> spinnerFor,
+  }) async {
     final todo = books
         .where((b) => b.isRemote && b.coverPath == null)
         .where((b) => _coverTried.add(b.id))
         .toList();
     if (todo.isEmpty) return;
+    _coverQueue.addAll(todo);
+    _coverPending.addAll(todo.map((b) => b.id).where(spinnerFor.contains));
+    _c.setPendingCovers({..._coverPending});
+    if (_makingCovers) return;
     _makingCovers = true;
     final repo = BooksRepository(Supabase.instance.client);
-    var changed = false;
     try {
-      for (final b in todo) {
-        final token = await _auth.getDriveAccessToken();
-        if (token == null) return;
-        try {
-          final bytes = await downloadDriveFile(b.driveFileId, token);
-          final info = await readBookFileInfo(bytes, b.format);
-          await repo.saveFileInfo(
-            b.id,
-            coverJpeg: info.coverJpeg,
-            title: info.title,
-            author: info.author,
-            pages: b.totalPages == 0 ? info.pages : null,
-          );
-          changed = true;
-        } on Exception catch (e) {
-          debugPrint('cover for ${b.id} failed: $e');
+      // Books added while a batch runs join the queue.
+      while (_coverQueue.isNotEmpty && mounted) {
+        final done = <String>[];
+        var changed = false;
+        while (_coverQueue.isNotEmpty) {
+          final b = _coverQueue.removeAt(0);
+          done.add(b.id);
+          final token = await _auth.getDriveAccessToken();
+          if (token == null) return;
+          try {
+            final bytes = await downloadDriveFile(b.driveFileId, token);
+            final info = await readBookFileInfo(bytes, b.format);
+            await repo.saveFileInfo(
+              b.id,
+              coverJpeg: info.coverJpeg,
+              title: info.title,
+              author: info.author,
+              pages: b.totalPages == 0 ? info.pages : null,
+            );
+            changed = true;
+          } on Exception catch (e) {
+            debugPrint('cover for ${b.id} failed: $e');
+          }
         }
+        if (changed && mounted) await _loadRemoteBooks();
+        _coverPending.removeAll(done);
+        if (mounted) _c.setPendingCovers({..._coverPending});
       }
     } finally {
       _makingCovers = false;
+      // Stopped early (no token or an error): nothing is loading any more.
+      _coverQueue.clear();
+      _coverPending.clear();
+      if (mounted) _c.setPendingCovers(const {});
     }
-    if (changed && mounted) await _loadRemoteBooks();
   }
 
   Future<void> _signIn() async {
@@ -210,6 +271,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _signOut() async {
+    await _removal.commit();
     await _auth.signOut();
     _loadedForEmail = null;
     _stats = null;
@@ -240,13 +302,23 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (await showBookLimitDialog(context)) await _subs.presentPaywall();
   }
 
-  void _openBook(Book b) {
+  /// Opens the book where [h] was highlighted.
+  void _openHighlight(Highlight h) {
+    final book = _c.bookById(h.bookId ?? '');
+    if (book == null) {
+      showAppToast(context, 'Buku ini sudah tidak ada di rak');
+      return;
+    }
+    _openBook(book, at: h);
+  }
+
+  void _openBook(Book b, {Highlight? at}) {
     if (_limited && !canOpenWithoutPro(b, _c.books)) {
       unawaited(_offerUpgrade());
       return;
     }
     if (b.isRemote) {
-      _openDriveBook(b);
+      _openDriveBook(b, at: at);
       return;
     }
     _c.openBook(b);
@@ -259,10 +331,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   /// Opens a book whose file lives in Google Drive.
-  void _openDriveBook(Book b) {
+  void _openDriveBook(Book b, {Highlight? at}) {
     final repo = BooksRepository(Supabase.instance.client);
     final startedAt = DateTime.now();
-    final startPage = b.currentPage;
+    final savedPage = b.currentPage;
+    final startPage = at?.page ?? savedPage;
     unawaited(repo.recordOpen(b).catchError((Object _) {}));
     // A fresh token per load: renewed by the google-token Edge Function,
     // so no new Google sign-in every hour.
@@ -274,11 +347,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
     void reauth() => unawaited(_auth.signInWithGoogle());
 
+    Future<void> saveHighlight(
+      String quote,
+      HighlightChoice choice,
+      int page,
+      String position,
+    ) async {
+      await HighlightsRepository(Supabase.instance.client).addHighlight(
+        bookId: b.id,
+        quote: quote,
+        note: choice.note,
+        color: choice.color,
+        page: page,
+        epubCfi: position,
+      );
+      unawaited(_loadHighlights());
+    }
+
     final Widget reader = b.format == 'EPUB'
         ? EpubReaderPage(
             controller: _c,
             book: b,
             loadBytes: loadBytes,
+            initialPosition: at == null
+                ? null
+                : at.epubCfi ?? '${at.page - 1}:0',
             onProgress: (chapter, chapters, percent, cfi) => unawaited(
               repo
                   .saveProgress(
@@ -293,28 +386,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             onAuthor: (author) => unawaited(
               repo.saveAuthorIfMissing(b.id, author).catchError((Object _) {}),
             ),
-            onHighlight: (quote, choice, chapter, cfi) async {
-              await HighlightsRepository(Supabase.instance.client).addHighlight(
-                bookId: b.id,
-                quote: quote,
-                note: choice.note,
-                color: choice.color,
-                page: chapter,
-                epubCfi: cfi,
-              );
-              unawaited(_loadHighlights());
-            },
+            onHighlight: saveHighlight,
             onReauth: reauth,
           )
         : PdfReaderPage(
             controller: _c,
             book: b,
             loadBytes: loadBytes,
+            initialPage: at?.page,
             onProgress: (page, total) => unawaited(
               repo
                   .saveProgress(b.id, currentPage: page, totalPages: total)
                   .catchError((Object _) {}),
             ),
+            onHighlight: saveHighlight,
             onReauth: reauth,
           );
     unawaited(
@@ -329,7 +414,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             final session = sessionFor(
               elapsed: DateTime.now().difference(startedAt),
               startPage: startPage,
-              endPage: b.currentPage,
+              // Looking at a highlight without moving reads no pages.
+              endPage: at != null && b.currentPage == savedPage
+                  ? startPage
+                  : b.currentPage,
             );
             if (session != null) {
               try {
@@ -361,19 +449,26 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       }
       return;
     }
-    if (!kDrivePickerSupported) {
-      showAppToast(context, 'Tambah buku saat ini hanya di versi web');
+    if (!canAddBooks) {
+      showAppToast(context, 'Tambah buku belum tersedia di perangkat ini');
       return;
     }
     unawaited(
       showAddBookSheet(
         context,
         isIos: isIosBrowser(),
+        driveInBrowser: !kHasInAppPicker,
         // Both run inside the tap: the file dialog needs a user gesture.
         onUpload: _uploadFromDevice,
-        onPickFromDrive: () => isStandaloneApp()
-            ? _openPickerInBrowserTab()
-            : unawaited(_pickFromDrive()),
+        onPickFromDrive: () {
+          if (!kHasInAppPicker) {
+            _openWebPicker();
+          } else if (isStandaloneApp()) {
+            _openPickerInBrowserTab();
+          } else {
+            unawaited(_pickFromDrive());
+          }
+        },
       ),
     );
   }
@@ -388,6 +483,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
     unawaited(launchUrl(url, webOnlyWindowName: '_blank'));
     showAppToast(context, 'Pilih file di tab browser, lalu kembali ke sini');
+  }
+
+  /// The Android app has no Picker: use the web app's, in the browser. The
+  /// shelves reload when the app is resumed.
+  void _openWebPicker() {
+    final url = Uri.parse(
+      kWebAppUrl,
+    ).replace(queryParameters: {'pick': kPickInTabValue});
+    unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
+    showAppToast(context, 'Pilih file di browser, lalu kembali ke sini');
   }
 
   /// Token for Drive, or null after asking the user to sign in again.
@@ -479,11 +584,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       controller: _c,
       onOpenBook: _openBook,
       wide: wide,
+      // Books are added from Rak.
+      onImport: () => _navigate(AppRoute.perpustakaan),
     ),
     AppRoute.perpustakaan => LibraryPage(
       controller: _c,
       onOpenBook: _openBook,
       onImport: () => _openPicker(wide),
+      onDelete: _auth.isSignedIn ? _deleteBooks : null,
     ),
     AppRoute.statistik when _limited => ProLockedCard(
       onUpgrade: () => unawaited(_subs.presentPaywall()),
@@ -496,6 +604,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       controller: _c,
       wide: wide,
       onDelete: _auth.isSignedIn ? _deleteHighlight : null,
+      onOpen: _auth.isSignedIn ? _openHighlight : null,
     ),
     AppRoute.drive => ProfilePage(
       wide: wide,
@@ -532,11 +641,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([_c, _auth, _subs]),
-      builder: (context, _) => LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= kWideBreakpoint;
-          return wide ? _buildWeb() : _buildMobile();
+      builder: (context, _) => PopScope(
+        canPop: _c.selection == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _c.endSelection();
         },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= kWideBreakpoint;
+            return wide ? _buildWeb() : _buildMobile();
+          },
+        ),
       ),
     );
   }
@@ -550,40 +665,42 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         bottom: false,
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              decoration: const BoxDecoration(
-                color: Color(0xE6FAFAFB),
-                border: Border(bottom: BorderSide(color: AppColors.line)),
-              ),
-              child: Row(
-                children: [
-                  const _BrandMark(),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _c.route == AppRoute.beranda
-                              ? 'Keeppage'
-                              : _c.route.title,
-                          key: const Key('header-title'),
-                          style: AppFonts.sans(
-                            size: 15,
-                            weight: FontWeight.w600,
-                            letterSpacing: -0.2,
+            if (_c.selection != null)
+              SelectionHeader(controller: _c)
+            else
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                decoration: const BoxDecoration(
+                  color: Color(0xE6FAFAFB),
+                  border: Border(bottom: BorderSide(color: AppColors.line)),
+                ),
+                child: Row(
+                  children: [
+                    const _BrandMark(),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _c.route == AppRoute.beranda
+                                ? 'Keeppage'
+                                : _c.route.title,
+                            key: const Key('header-title'),
+                            style: AppFonts.sans(
+                              size: 15,
+                              weight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        const _SyncedLabel(),
-                      ],
+                          const SizedBox(height: 2),
+                          const _SyncedLabel(),
+                        ],
+                      ),
                     ),
-                  ),
-                  _RoundAddButton(onTap: () => _openPicker(false)),
-                ],
+                  ],
+                ),
               ),
-            ),
             Expanded(
               child: SingleChildScrollView(
                 controller: _scroll,
@@ -594,7 +711,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           ],
         ),
       ),
-      bottomNavigationBar: _BottomNav(current: _c.route, onTap: _navigate),
+      bottomNavigationBar: _c.selection != null
+          ? SelectionDeleteBar(controller: _c, onDelete: _deleteBooks)
+          : _BottomNav(current: _c.route, onTap: _navigate),
     );
   }
 
@@ -603,6 +722,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return Scaffold(
       key: const Key('layout-web'),
       backgroundColor: AppColors.canvas,
+      bottomNavigationBar: _c.selection == null
+          ? null
+          : SelectionDeleteBar(controller: _c, onDelete: _deleteBooks),
       body: Row(
         children: [
           _Sidebar(
@@ -617,77 +739,56 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           Expanded(
             child: Column(
               children: [
-                Container(
-                  height: 64,
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
-                  decoration: const BoxDecoration(
-                    color: Color(0xD9FAFAFB),
-                    border: Border(bottom: BorderSide(color: AppColors.line)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _c.route.title,
-                          key: const Key('header-title'),
-                          style: AppFonts.sans(
-                            size: 15,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.line),
-                        ),
-                        child: Row(
-                          children: [
-                            const _Dot(color: AppColors.emerald),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Cloud Sync',
-                              style: AppFonts.sans(
-                                size: 11,
-                                weight: FontWeight.w500,
-                                color: AppColors.muted,
-                              ),
+                if (_c.selection != null)
+                  SelectionHeader(controller: _c)
+                else
+                  Container(
+                    height: 64,
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    decoration: const BoxDecoration(
+                      color: Color(0xD9FAFAFB),
+                      border: Border(bottom: BorderSide(color: AppColors.line)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _c.route.title,
+                            key: const Key('header-title'),
+                            style: AppFonts.sans(
+                              size: 15,
+                              weight: FontWeight.w600,
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      FilledButton.icon(
-                        key: const Key('add-from-drive'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.ink,
+                        Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
+                            horizontal: 10,
+                            vertical: 4,
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: () => _openPicker(true),
-                        icon: const Icon(Icons.add, size: 16),
-                        label: Text(
-                          'Tambah dari Drive',
-                          style: AppFonts.sans(
-                            size: 12,
-                            weight: FontWeight.w500,
+                          decoration: BoxDecoration(
                             color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.line),
+                          ),
+                          child: Row(
+                            children: [
+                              const _Dot(color: AppColors.emerald),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Cloud Sync',
+                                style: AppFonts.sans(
+                                  size: 11,
+                                  weight: FontWeight.w500,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scroll,
@@ -754,30 +855,6 @@ class _SyncedLabel extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _RoundAddButton extends StatelessWidget {
-  const _RoundAddButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.ink,
-      shape: const CircleBorder(),
-      child: InkWell(
-        key: const Key('add-from-drive'),
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: const SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(Icons.add, size: 18, color: Colors.white),
-        ),
-      ),
     );
   }
 }

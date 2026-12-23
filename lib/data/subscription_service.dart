@@ -12,8 +12,8 @@ const String kProEntitlement = 'keeppages_pro';
 
 /// Subscriptions through RevenueCat: Pro status, paywall, Customer Center.
 ///
-/// Only active on Android and iOS with a RevenueCat key configured; on web, in
-/// tests and in sample-data runs every call is a no-op and [isPro] is false.
+/// Only active on Android and iOS with [Env.subscriptionsEnabled] and a
+/// RevenueCat key; otherwise every call is a no-op and [isPro] is false.
 class SubscriptionService extends ChangeNotifier {
   CustomerInfo? _info;
   bool _started = false;
@@ -21,6 +21,7 @@ class SubscriptionService extends ChangeNotifier {
 
   bool get isSupported =>
       !kIsWeb &&
+      Env.subscriptionsEnabled &&
       Env.hasRevenueCat &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);

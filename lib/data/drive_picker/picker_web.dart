@@ -25,7 +25,10 @@ external JSBoolean _pustakaIsIos();
 @JS('pustakaCloseTab')
 external void _pustakaCloseTab();
 
-const bool kDrivePickerSupported = true;
+bool get canAddBooks => true;
+
+/// The Google Picker runs inside the app.
+const bool kHasInAppPicker = true;
 
 Future<List<PickedDriveFile>> pickDriveFiles({
   required String accessToken,

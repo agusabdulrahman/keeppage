@@ -110,6 +110,100 @@ void main() {
     expect(book.lastEpubCfi, startsWith('1:'));
   });
 
+  testWidgets('a saved highlight is coloured in the text', (tester) async {
+    final controller = LibraryController()
+      ..replaceHighlights(const [
+        Highlight(
+          bookId: 'b1',
+          bookTitle: 'Atomic Habits',
+          author: '',
+          page: 1,
+          accent: Colors.blue,
+          quote: 'bab satu',
+          note: '',
+          date: '',
+        ),
+      ]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EpubReaderPage(
+          controller: controller,
+          book: _book(),
+          loadBytes: () async => _sampleEpub(),
+          onProgress: (_, _, _, _) {},
+          onReauth: () {},
+        ),
+      ),
+    );
+    for (
+      var i = 0;
+      i < 50 && find.text('Isi bab satu.').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+
+    String? coloured() {
+      final span = tester.widget<Text>(find.text('Isi bab satu.')).textSpan;
+      String? found;
+      span?.visitChildren((s) {
+        if (s is TextSpan && s.style?.backgroundColor != null) found = s.text;
+        return true;
+      });
+      return found;
+    }
+
+    expect(coloured(), 'bab satu');
+
+    // Deleting it (from Catatan) removes the colour.
+    controller.replaceHighlights(const []);
+    await tester.pump();
+    expect(coloured(), isNull);
+  });
+
+  testWidgets('opening at a highlight keeps the saved position', (
+    tester,
+  ) async {
+    final saves = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EpubReaderPage(
+          controller: LibraryController(),
+          book: _book()..lastEpubCfi = '0:0.000',
+          initialPosition: '1:0.000',
+          loadBytes: () async => _sampleEpub(),
+          onProgress: (_, _, _, cfi) => saves.add(cfi),
+          onReauth: () {},
+        ),
+      ),
+    );
+    for (
+      var i = 0;
+      i < 50 && find.text('Isi bab dua.').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(find.text('Isi bab dua.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(saves, isEmpty);
+
+    expect(find.text('Kembali ke Bab 1'), findsOneWidget);
+
+    // Back to where the user was; saving is normal again.
+    await tester.tap(find.byKey(const Key('reader-return')));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Isi bab satu.'), findsOneWidget);
+    expect(find.byKey(const Key('reader-return')), findsNothing);
+    expect(saves.last, startsWith('0:'));
+  });
+
   testWidgets('selecting text saves a highlight with color and note', (
     tester,
   ) async {

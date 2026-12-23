@@ -84,25 +84,77 @@ class LibraryController extends ChangeNotifier {
     return null;
   }
 
-  /// Replaces the sample books with the user's books from Supabase.
-  /// An empty result keeps the current list: the empty-library screen is not
-  /// designed yet, and several pages assume at least one book.
-  /// The signed-in user's highlights (may be empty, unlike [replaceBooks]).
+  /// The signed-in user's highlights (may be empty).
   void replaceHighlights(List<Highlight> fresh) {
     highlights = List.unmodifiable(fresh);
     notifyListeners();
   }
 
+  /// Replaces the sample books with the user's books (may be empty).
   void replaceBooks(List<Book> fresh) {
-    if (fresh.isEmpty) return;
     books
       ..clear()
       ..addAll(fresh);
+    _markPendingCovers();
+    notifyListeners();
+  }
+
+  Set<String> _pendingCovers = const {};
+
+  /// Books whose cover is being made: they show a loading indicator.
+  void setPendingCovers(Set<String> ids) {
+    _pendingCovers = ids;
+    _markPendingCovers();
+    notifyListeners();
+  }
+
+  void _markPendingCovers() {
+    for (final b in books) {
+      b.coverLoading = _pendingCovers.contains(b.id);
+    }
+  }
+
+  /// Takes books off the shelf; the returned function puts them back.
+  VoidCallback removeBooks(Set<String> ids) {
+    final removed = [
+      for (var i = 0; i < books.length; i++)
+        if (ids.contains(books[i].id)) (i, books[i]),
+    ];
+    books.removeWhere((b) => ids.contains(b.id));
+    notifyListeners();
+    return () {
+      for (final (i, book) in removed) {
+        if (bookById(book.id) == null) {
+          books.insert(i.clamp(0, books.length), book);
+        }
+      }
+      notifyListeners();
+    };
+  }
+
+  /// Book ids picked on Rak; null when not in "Pilih beberapa" mode.
+  Set<String>? selection;
+
+  void select(Set<String> ids) {
+    selection = ids;
+    notifyListeners();
+  }
+
+  void toggleSelected(String id) {
+    final current = selection ?? const {};
+    select(
+      current.contains(id) ? current.difference({id}) : current.union({id}),
+    );
+  }
+
+  void endSelection() {
+    selection = null;
     notifyListeners();
   }
 
   void navigate(AppRoute next) {
     route = next;
+    selection = null;
     notifyListeners();
   }
 

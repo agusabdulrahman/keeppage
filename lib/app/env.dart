@@ -34,6 +34,13 @@ abstract final class Env {
 
   static bool get hasRevenueCat => revenueCatApiKey.isNotEmpty;
 
+  /// Off until the app is on the Play Store: no Pro rows, no free limits, and
+  /// RevenueCat is never configured. Turn on with `"ENABLE_SUBSCRIPTIONS": true`
+  /// in the config file, together with the `goog_...` key.
+  static const bool subscriptionsEnabled = bool.fromEnvironment(
+    'ENABLE_SUBSCRIPTIONS',
+  );
+
   static bool get hasSupabase =>
       supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 }
