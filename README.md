@@ -2,7 +2,7 @@
 
 Pembaca ebook (PDF & EPUB) yang membaca langsung dari **Google Drive milik Anda**. File buku tetap di Drive; Keeppage hanya menyimpan metadata, posisi baca, highlight, dan statistik.
 
-**Coba sekarang:** https://pustaka-drive.agusabdulrahman069.workers.dev/
+**Coba sekarang:** https://keeppage.agusabdulrahman069.workers.dev/
 
 Dibuat dengan Flutter, jadi satu kode untuk web dan mobile. Tampilannya responsif: di bawah 900px memakai layout mobile (bottom nav), di atasnya layout web (sidebar).
 
