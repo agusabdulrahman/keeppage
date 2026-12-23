@@ -116,7 +116,13 @@ class Highlight {
     required this.date,
     this.id,
     this.location,
+    this.bookId,
+    this.epubCfi,
   });
+
+  /// The book and position it was saved at, to colour it in the reader.
+  final String? bookId;
+  final String? epubCfi;
 
   /// Row id in `public.highlights`; null for the sample highlights.
   final String? id;

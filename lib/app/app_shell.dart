@@ -25,6 +25,7 @@ import '../pages/profile_page.dart';
 import '../pages/reader_page.dart';
 import '../data/undoable_delete.dart';
 import '../widgets/book_sheets.dart';
+import '../widgets/highlight_sheet.dart';
 import '../widgets/selection_bars.dart';
 import '../widgets/add_book_sheet.dart';
 import '../widgets/drive_picker.dart';
@@ -293,13 +294,23 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (await showBookLimitDialog(context)) await _subs.presentPaywall();
   }
 
-  void _openBook(Book b) {
+  /// Opens the book where [h] was highlighted.
+  void _openHighlight(Highlight h) {
+    final book = _c.bookById(h.bookId ?? '');
+    if (book == null) {
+      showAppToast(context, 'Buku ini sudah tidak ada di rak');
+      return;
+    }
+    _openBook(book, at: h);
+  }
+
+  void _openBook(Book b, {Highlight? at}) {
     if (_limited && !canOpenWithoutPro(b, _c.books)) {
       unawaited(_offerUpgrade());
       return;
     }
     if (b.isRemote) {
-      _openDriveBook(b);
+      _openDriveBook(b, at: at);
       return;
     }
     _c.openBook(b);
@@ -312,10 +323,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   /// Opens a book whose file lives in Google Drive.
-  void _openDriveBook(Book b) {
+  void _openDriveBook(Book b, {Highlight? at}) {
     final repo = BooksRepository(Supabase.instance.client);
     final startedAt = DateTime.now();
-    final startPage = b.currentPage;
+    final savedPage = b.currentPage;
+    final startPage = at?.page ?? savedPage;
     unawaited(repo.recordOpen(b).catchError((Object _) {}));
     // A fresh token per load: renewed by the google-token Edge Function,
     // so no new Google sign-in every hour.
@@ -327,11 +339,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
     void reauth() => unawaited(_auth.signInWithGoogle());
 
+    Future<void> saveHighlight(
+      String quote,
+      HighlightChoice choice,
+      int page,
+      String position,
+    ) async {
+      await HighlightsRepository(Supabase.instance.client).addHighlight(
+        bookId: b.id,
+        quote: quote,
+        note: choice.note,
+        color: choice.color,
+        page: page,
+        epubCfi: position,
+      );
+      unawaited(_loadHighlights());
+    }
+
     final Widget reader = b.format == 'EPUB'
         ? EpubReaderPage(
             controller: _c,
             book: b,
             loadBytes: loadBytes,
+            initialPosition: at == null
+                ? null
+                : at.epubCfi ?? '${at.page - 1}:0',
             onProgress: (chapter, chapters, percent, cfi) => unawaited(
               repo
                   .saveProgress(
@@ -346,28 +378,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             onAuthor: (author) => unawaited(
               repo.saveAuthorIfMissing(b.id, author).catchError((Object _) {}),
             ),
-            onHighlight: (quote, choice, chapter, cfi) async {
-              await HighlightsRepository(Supabase.instance.client).addHighlight(
-                bookId: b.id,
-                quote: quote,
-                note: choice.note,
-                color: choice.color,
-                page: chapter,
-                epubCfi: cfi,
-              );
-              unawaited(_loadHighlights());
-            },
+            onHighlight: saveHighlight,
             onReauth: reauth,
           )
         : PdfReaderPage(
             controller: _c,
             book: b,
             loadBytes: loadBytes,
+            initialPage: at?.page,
             onProgress: (page, total) => unawaited(
               repo
                   .saveProgress(b.id, currentPage: page, totalPages: total)
                   .catchError((Object _) {}),
             ),
+            onHighlight: saveHighlight,
             onReauth: reauth,
           );
     unawaited(
@@ -382,7 +406,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             final session = sessionFor(
               elapsed: DateTime.now().difference(startedAt),
               startPage: startPage,
-              endPage: b.currentPage,
+              // Looking at a highlight without moving reads no pages.
+              endPage: at != null && b.currentPage == savedPage
+                  ? startPage
+                  : b.currentPage,
             );
             if (session != null) {
               try {
@@ -569,6 +596,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       controller: _c,
       wide: wide,
       onDelete: _auth.isSignedIn ? _deleteHighlight : null,
+      onOpen: _auth.isSignedIn ? _openHighlight : null,
     ),
     AppRoute.drive => ProfilePage(
       wide: wide,

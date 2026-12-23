@@ -67,9 +67,9 @@ Path file relatif terhadap `lib/`. Cara menguji tiap fitur ada di [`FEATURE_MAP.
 - ✅ PDF dari Drive, posisi baca tersimpan.
 - ✅ EPUB dari Drive: bab, ukuran huruf, tema, posisi baca tersimpan.
 - ✅ Membuat highlight dan catatan di EPUB.
-- ⬜ Highlight diberi warna di dalam teks.
+- ✅ Highlight diberi warna di dalam teks EPUB.
 - ⬜ Gambar dan tabel di EPUB.
-- ⬜ Highlight di PDF.
+- 🟡 Highlight di PDF (PDF berisi teks; hasil scan tidak bisa diblok). Belum diuji di perangkat.
 - ⬜ EPUB ber-DRM.
 
 ### Langganan Pro

@@ -8,6 +8,37 @@ import 'package:pustakadrive/data/models.dart';
 import 'package:pustakadrive/pages/other_pages.dart';
 
 void main() {
+  testWidgets('a saved highlight links to its book', (tester) async {
+    const saved = Highlight(
+      id: 'h1',
+      bookId: 'bk-1',
+      bookTitle: 'Buku',
+      author: '',
+      page: 12,
+      accent: Colors.amber,
+      quote: 'kutipan',
+      note: '',
+      date: '',
+    );
+    Highlight? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: NotesPage(
+              controller: LibraryController()..replaceHighlights([saved]),
+              wide: false,
+              onOpen: (h) => opened = h,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Buka Hal 12 →'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('highlight-open-h1')));
+    expect(opened, same(saved));
+  });
+
   final now = DateTime.utc(2026, 12, 21, 12);
 
   Map<String, dynamic> row({

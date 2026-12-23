@@ -391,6 +391,7 @@ class NotesPage extends StatelessWidget {
     required this.controller,
     required this.wide,
     this.onDelete,
+    this.onOpen,
   });
 
   final LibraryController controller;
@@ -398,6 +399,9 @@ class NotesPage extends StatelessWidget {
 
   /// Set when signed in: shows a delete button on each highlight.
   final ValueChanged<Highlight>? onDelete;
+
+  /// Opens the book where the highlight was made.
+  final ValueChanged<Highlight>? onOpen;
 
   Future<void> _copyMarkdown(BuildContext context, List<Highlight> hs) async {
     await Clipboard.setData(ClipboardData(text: highlightsMarkdown(hs)));
@@ -408,6 +412,7 @@ class NotesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final hs = controller.highlights;
     final delete = onDelete;
+    final open = onOpen;
     final cards = [
       for (final h in hs)
         Container(
@@ -463,6 +468,25 @@ class NotesPage extends StatelessWidget {
                 Text(
                   h.note,
                   style: AppFonts.sans(size: 11, color: AppColors.muted),
+                ),
+              ],
+              // Sample highlights have no book to open.
+              if (open != null && h.bookId != null) ...[
+                const SizedBox(height: 6),
+                InkWell(
+                  key: Key('highlight-open-${h.id}'),
+                  onTap: () => open(h),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Buka ${h.locationLabel} →',
+                      style: AppFonts.sans(
+                        size: 12,
+                        weight: FontWeight.w600,
+                        color: AppColors.brand,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ],

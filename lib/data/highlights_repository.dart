@@ -24,7 +24,7 @@ class HighlightsRepository {
     final rows = await _client
         .from('highlights')
         .select(
-          'id, quote_text, note_text, color, page_number, epub_cfi, '
+          'id, book_id, quote_text, note_text, color, page_number, epub_cfi, '
           'created_at, books(title, author, format)',
         )
         .order('created_at', ascending: false);
@@ -62,6 +62,8 @@ Highlight highlightFromRow(Map<String, dynamic> row, {required DateTime now}) {
   final created = DateTime.tryParse(row['created_at'] as String? ?? '');
   return Highlight(
     id: row['id'] as String?,
+    bookId: row['book_id'] as String?,
+    epubCfi: row['epub_cfi'] as String?,
     bookTitle: (book['title'] as String?) ?? 'Buku',
     author: (book['author'] as String?) ?? '',
     page: page,
