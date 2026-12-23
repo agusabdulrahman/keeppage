@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pustakadrive/app/theme.dart';
 import 'package:pustakadrive/widgets/add_book_sheet.dart';
 
 void main() {
-  setUpAll(() => AppFonts.useGoogleFonts = false);
-
   Future<List<String>> tapOption(WidgetTester tester, Key option) async {
     final calls = <String>[];
     await tester.pumpWidget(

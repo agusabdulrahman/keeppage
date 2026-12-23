@@ -21,23 +21,29 @@ import '../pages/epub_reader_page.dart';
 import '../pages/home_page.dart';
 import '../pages/other_pages.dart';
 import '../pages/pdf_reader_page.dart';
+import '../pages/profile_page.dart';
 import '../pages/reader_page.dart';
 import '../widgets/add_book_sheet.dart';
 import '../widgets/drive_picker.dart';
 import '../widgets/legal_links.dart';
+import '../widgets/pro_lock.dart';
 import 'env.dart';
+import 'pro_limits.dart';
 import 'theme.dart';
 
 /// One app, two layouts that share the same pages and state:
 /// - width < [kWideBreakpoint]: mobile (header + 5-tab bottom nav, sheet picker)
 /// - width >= [kWideBreakpoint]: web (sidebar + top bar, dialog picker)
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.controller, this.auth});
+  const AppShell({super.key, this.controller, this.auth, this.subscription});
 
   final LibraryController? controller;
 
   /// Shared with [EntryGate]; when null the shell owns its own.
   final AuthService? auth;
+
+  /// Replaced by a fake in tests; the shell disposes it.
+  final SubscriptionService? subscription;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -46,7 +52,8 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late final LibraryController _c = widget.controller ?? LibraryController();
   late final AuthService _auth = widget.auth ?? AuthService();
-  final SubscriptionService _subs = SubscriptionService();
+  late final SubscriptionService _subs =
+      widget.subscription ?? SubscriptionService();
   final ScrollController _scroll = ScrollController();
   String? _loadedForEmail;
 
@@ -222,7 +229,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
+  /// Free limits apply only where Pro can be bought (Android and iOS), so
+  /// nobody is locked out without a way to upgrade.
+  bool get _limited => _subs.isSupported && !_subs.isPro;
+
+  Future<void> _offerUpgrade() async {
+    if (await showBookLimitDialog(context)) await _subs.presentPaywall();
+  }
+
   void _openBook(Book b) {
+    if (_limited && !canOpenWithoutPro(b, _c.books)) {
+      unawaited(_offerUpgrade());
+      return;
+    }
     if (b.isRemote) {
       _openDriveBook(b);
       return;
@@ -332,7 +351,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _openPicker(bool wide) {
     if (!_auth.isSignedIn) {
       if (_auth.isConfigured) {
-        showAppToast(context, 'Masuk dengan Google dulu di menu Drive');
+        showAppToast(context, 'Masuk dengan Google dulu di menu Profil');
         _navigate(AppRoute.drive);
       } else {
         unawaited(showDrivePicker(context, _c, wide: wide));
@@ -453,6 +472,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       onOpenBook: _openBook,
       onImport: () => _openPicker(wide),
     ),
+    AppRoute.statistik when _limited => ProLockedCard(
+      onUpgrade: () => unawaited(_subs.presentPaywall()),
+    ),
     AppRoute.statistik => StatsPage(
       wide: wide,
       stats: _stats ?? ReadingStats.sample,
@@ -462,9 +484,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       wide: wide,
       onDelete: _auth.isSignedIn ? _deleteHighlight : null,
     ),
-    AppRoute.drive => DrivePage(
+    AppRoute.drive => ProfilePage(
       wide: wide,
-      email: _auth.user?.email,
+      initials: _profile.initials,
+      name: _profile.name,
+      email: _profile.email,
+      highlights: _c.highlights,
       onSignIn: _auth.isConfigured && !_auth.isSignedIn ? _signIn : null,
       onSignOut: _auth.isSignedIn ? _signOut : null,
       subscription: _subs,
@@ -477,7 +502,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final u = _auth.user;
     if (u != null) return (initials: u.initials, name: u.name, email: u.email);
     if (_auth.isConfigured) {
-      return (initials: '?', name: 'Belum masuk', email: 'Masuk di menu Drive');
+      return (
+        initials: '?',
+        name: 'Belum masuk',
+        email: 'Masuk di menu Profil',
+      );
     }
     return (
       initials: 'RA',
@@ -489,7 +518,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_c, _auth]),
+      listenable: Listenable.merge([_c, _auth, _subs]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= kWideBreakpoint;

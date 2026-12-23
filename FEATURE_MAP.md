@@ -16,7 +16,7 @@
 
 | Feature | Location | How to try | Expected result | Marker |
 |---|---|---|---|---|
-| Bottom nav (mobile) | all pages, < 900px | Tap Beranda / Rak / Statistik / Catatan / Drive | Page switches, active tab dark with blue dot | `Key('nav-<route>')` |
+| Bottom nav (mobile) | all pages, < 900px | Tap Beranda / Rak / Statistik / Catatan / Profil | Page switches, active tab dark with blue dot | `Key('nav-<route>')` |
 | Sidebar (web) | all pages, ≥ 900px | Click a nav item | Page switches, item highlighted | `Key('sidebar')`, `Key('nav-<route>')` |
 | Sidebar smart shelves (web) | sidebar | Click **Sedang Dibaca** | Goes to Beranda with that filter | `Key('sidebar-shelf-<name>')` |
 
@@ -32,8 +32,9 @@
 | Reading sessions | signed in, any Drive book | Open a book, read ≥ 1 min or turn pages, Tutup, go to Statistik | Today's heatmap cell darkens, pages/hours go up; `books.open_count` +1 per opening (5+ → shelf **Sering Dibaca**) | `Key('stats-heatmap')`, `Key('shelf-Sering Dibaca')` |
 | Highlights | Catatan | Tap **Salin .md**; signed in: tap the trash icon on a card | Markdown of all highlights (grouped by book) in the clipboard + toast "Highlight disalin (.md)"; deleted card disappears. Signed in with none: empty state | `Key('notes-copy-md')`, `Key('highlight-delete-<id>')`, `Key('notes-empty')` |
 | Save a highlight | signed in, EPUB reader | Select text (drag / long press) → **Highlight** → pick a color, type a note → **Simpan** | Toast "Highlight disimpan"; it appears first on Catatan with "Bab n" | `Key('epub-highlight')`, `Key('highlight-sheet')`, `Key('highlight-save')` |
-| Drive status | Drive | Tap **Verifikasi Ulang Koneksi** | Toast "Koneksi Drive terverifikasi!" | `Key('drive-verify')` |
-| Google sign-in | Drive (Supabase configured, signed out) | Tap **Masuk dengan Google**, pick a test-user account | Back in the app signed in: Drive page shows your email, sidebar shows your name, books load from Supabase | `Key('sign-in-google')`, `Key('drive-account-email')`, `Key('sign-out')` |
+| Free limits | Android/iOS with a RevenueCat key, not Pro | Start 2 books, then open a third; open Statistik | Dialog "Batas buku aktif"; Statistik shows the lock card; both offer the paywall. Web has no limits | `Key('book-limit')`, `Key('pro-locked')` |
+| Profil | Profil tab | Open the tab; tap **Verifikasi Ulang**, **Kelola File**, **Ekspor Semua Catatan (.md)** | Account card (Free/Pro); toast "Koneksi Drive terverifikasi!"; Google Drive opens; Markdown of all highlights in the clipboard | `Key('profile-account')`, `Key('drive-verify')`, `Key('drive-manage')`, `Key('export-notes')` |
+| Google sign-in | Profil (Supabase configured, signed out) | Tap **Masuk dengan Google**, pick a test-user account | Back in the app signed in: Profil page shows your email, sidebar shows your name, books load from Supabase | `Key('sign-in-google')`, `Key('drive-account-email')`, `Key('sign-out')` |
 | Drive picker | header **+** / **Tambah dari Drive** / Rak **Import** | Open, tap **Pilih** | Mobile: bottom sheet; web: dialog. File shows "Added", book appears first in the grid | `Key('add-from-drive')`, `Key('drive-picker')`, `Key('picker-add-<fileId>')` |
 | Add book (signed in, web) | header **+** / **Tambah dari Drive** / Rak **Import** | Sheet **Tambah buku** → **Upload dari perangkat** (pick PDF/EPUB) or **Pilih dari Google Drive** | Upload: file lands in Drive folder "Keeppage" and in Rak. Drive: Google Picker. In the installed PWA the Picker opens in a browser tab (`?pick=drive`), closes when done, and the PWA reloads the shelf on return | `Key('add-book-sheet')`, `Key('add-upload-device')`, `Key('add-pick-drive')` |
 | Reader | tap any book | Next / Prev, A− / A+, theme dot | Page info updates (+/−5 pages), font size changes, theme cycles light → sepia → dark | `Key('reader-view')`, `Key('reader-next')`, `Key('reader-page-info')`, `Key('reader-theme')` |

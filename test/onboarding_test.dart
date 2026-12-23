@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pustakadrive/app/theme.dart';
 import 'package:pustakadrive/pages/login_page.dart';
 import 'package:pustakadrive/pages/onboarding_page.dart';
 
 void main() {
-  setUpAll(() => AppFonts.useGoogleFonts = false);
-
   testWidgets('onboarding walks three slides, then finishes', (tester) async {
     var done = 0;
     await tester.pumpWidget(

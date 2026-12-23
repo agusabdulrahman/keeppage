@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pustakadrive/app/theme.dart';
 import 'package:pustakadrive/main.dart';
 
 Future<void> pumpAt(WidgetTester tester, Size size) async {
@@ -12,8 +11,6 @@ Future<void> pumpAt(WidgetTester tester, Size size) async {
 }
 
 void main() {
-  setUpAll(() => AppFonts.useGoogleFonts = false);
-
   testWidgets('narrow screen uses the mobile layout with bottom nav', (
     tester,
   ) async {
@@ -26,6 +23,20 @@ void main() {
     await tester.tap(find.byKey(const Key('nav-statistik')));
     await tester.pumpAndSettle();
     expect(find.text('Heatmap 9 Minggu'), findsOneWidget);
+  });
+
+  testWidgets('profil tab shows the account without storage sizes', (
+    tester,
+  ) async {
+    await pumpAt(tester, const Size(393, 844));
+
+    await tester.tap(find.byKey(const Key('nav-drive')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-account')), findsOneWidget);
+    expect(find.text('Raka Aditya'), findsOneWidget);
+    expect(find.byKey(const Key('drive-manage')), findsOneWidget);
+    expect(find.byKey(const Key('export-notes')), findsOneWidget);
+    expect(find.textContaining('15 GB'), findsNothing);
   });
 
   testWidgets('wide screen uses the web layout with sidebar', (tester) async {
