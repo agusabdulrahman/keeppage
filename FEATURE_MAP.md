@@ -28,6 +28,7 @@
 | Continue reading | Beranda | Open app | Mobile: 1 card; web: 2 cards side by side | `Key('continue-<bookId>')` |
 | Shelf filter | Beranda | Tap a pill (e.g. **Belum Disentuh**) | Grid shows only matching books | `Key('shelf-<name>')` |
 | Book grid | Beranda, Rak | Resize window | 2 cols (phone) → 3/4/5 cols (web) | `Key('book-<bookId>')` |
+| Cover spinner | signed in, Rak | Add a book; then close and reopen the app | The new card spins until its cover is ready; books already on the shelf never spin at start | `Key('cover-loading')` |
 | Delete book | signed in, Rak | Tap **⋮** on a book → **Hapus buku** → **Hapus**; tap **Urungkan** within 5s. Or **⋮** → **Pilih beberapa** → tick books → **Hapus n buku** | Book leaves Rak; **Urungkan** brings it back; otherwise it and its highlights are deleted after 5s, the file stays in Drive. Selection mode hides the bottom nav; **Batal** or Back leaves it | `Key('book-menu-<bookId>')`, `Key('book-menu-delete')`, `Key('book-delete-confirm')`, `Key('select-delete')` |
 | Empty shelf | account without books | Sign in with a new account, or delete every book; open Beranda and Rak | "Rak masih kosong" with **Tambah buku** (on Beranda it goes to Rak); no sample books | `Key('shelf-empty')`, `Key('shelf-empty-add')` |
 | Statistics | Statistik | Open tab | Signed out: design sample numbers. Signed in: real streak, pages, hours and 9-week heatmap from `reading_sessions` (all 0 for a new account) | `Key('stats-heatmap')` |

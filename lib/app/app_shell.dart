@@ -15,6 +15,7 @@ import '../data/drive_picker/drive_picker.dart';
 import '../data/highlights_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
+import '../data/new_books.dart';
 import '../data/reading_stats.dart';
 import '../data/subscription_service.dart';
 import '../pages/epub_reader_page.dart';
@@ -97,6 +98,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final email = _auth.user?.email;
     if (email == null || email == _loadedForEmail) return;
     _loadedForEmail = email;
+    _newBooks.reset();
     _c
       ..setLoading(true)
       ..replaceBooks(const [])
@@ -115,7 +117,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         for (final b in books)
           if (!_removal.hiddenIds.contains(b.id)) b,
       ]);
-      unawaited(_makeMissingCovers(books));
+      final added = _newBooks.addedIn(books.map((b) => b.id));
+      unawaited(_makeMissingCovers(books, spinnerFor: added));
       unawaited(_loadStats());
       unawaited(_loadHighlights());
     } on Exception catch (e) {
@@ -199,19 +202,24 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   final Set<String> _coverTried = {};
   final List<Book> _coverQueue = [];
   final Set<String> _coverPending = {};
+  final NewBooks _newBooks = NewBooks();
   bool _makingCovers = false;
 
   /// Reads the real cover, title and author from each Drive file that has
   /// none yet (new books right after the Picker, older books once), one
-  /// file at a time in the background, then reloads the shelves.
-  Future<void> _makeMissingCovers(List<Book> books) async {
+  /// file at a time in the background, then reloads the shelves. Only the
+  /// books in [spinnerFor] show it; older ones are retried quietly.
+  Future<void> _makeMissingCovers(
+    List<Book> books, {
+    required Set<String> spinnerFor,
+  }) async {
     final todo = books
         .where((b) => b.isRemote && b.coverPath == null)
         .where((b) => _coverTried.add(b.id))
         .toList();
     if (todo.isEmpty) return;
     _coverQueue.addAll(todo);
-    _coverPending.addAll(todo.map((b) => b.id));
+    _coverPending.addAll(todo.map((b) => b.id).where(spinnerFor.contains));
     _c.setPendingCovers({..._coverPending});
     if (_makingCovers) return;
     _makingCovers = true;
