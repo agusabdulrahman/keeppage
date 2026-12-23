@@ -23,6 +23,9 @@ import '../pages/other_pages.dart';
 import '../pages/pdf_reader_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/reader_page.dart';
+import '../data/undoable_delete.dart';
+import '../widgets/book_sheets.dart';
+import '../widgets/selection_bars.dart';
 import '../widgets/add_book_sheet.dart';
 import '../widgets/drive_picker.dart';
 import '../widgets/legal_links.dart';
@@ -74,6 +77,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// Back in the app (e.g. from the Drive tab): show the new books.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Don't lose a confirmed deletion if the app is closed while waiting.
+    if (state == AppLifecycleState.paused) unawaited(_removal.commit());
     if (state == AppLifecycleState.resumed && _auth.isSignedIn) {
       unawaited(_loadRemoteBooks());
     }
@@ -93,6 +98,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _loadedForEmail = email;
     _c
       ..setLoading(true)
+      ..replaceBooks(const [])
       ..replaceHighlights(const []);
     unawaited(_loadRemoteBooks().whenComplete(() => _c.setLoading(false)));
     if (_pickTab) unawaited(_pickFromDrive(closeTabWhenDone: true));
@@ -104,7 +110,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         Supabase.instance.client,
       ).fetchBooks();
       if (!mounted) return;
-      _c.replaceBooks(books);
+      _c.replaceBooks([
+        for (final b in books)
+          if (!_removal.hiddenIds.contains(b.id)) b,
+      ]);
       unawaited(_makeMissingCovers(books));
       unawaited(_loadStats());
       unawaited(_loadHighlights());
@@ -138,6 +147,32 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     } on Exception catch (e) {
       if (mounted) showAppToast(context, 'Gagal menghapus: $e');
     }
+  }
+
+  late final UndoableDelete _removal = UndoableDelete(
+    _c,
+    delete: (b) => BooksRepository(Supabase.instance.client).deleteBook(b),
+    onDeleted: () {
+      if (!mounted) return;
+      // Their highlights and reading sessions are gone too.
+      unawaited(_loadHighlights());
+      unawaited(_loadStats());
+    },
+    onError: (e) {
+      if (mounted) showAppToast(context, 'Gagal menghapus: $e');
+    },
+  );
+
+  Future<void> _deleteBooks(List<Book> books) async {
+    if (!await confirmDeleteBooks(context, books) || !mounted) return;
+    _c.endSelection();
+    _removal.remove(books);
+    showUndoToast(
+      context,
+      '${books.length} buku dihapus dari rak',
+      duration: UndoableDelete.window,
+      onUndo: _removal.undo,
+    );
   }
 
   /// Real reading stats once signed in; null shows the design's sample.
@@ -210,6 +245,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _signOut() async {
+    await _removal.commit();
     await _auth.signOut();
     _loadedForEmail = null;
     _stats = null;
@@ -496,11 +532,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       controller: _c,
       onOpenBook: _openBook,
       wide: wide,
+      // Books are added from Rak.
+      onImport: () => _navigate(AppRoute.perpustakaan),
     ),
     AppRoute.perpustakaan => LibraryPage(
       controller: _c,
       onOpenBook: _openBook,
       onImport: () => _openPicker(wide),
+      onDelete: _auth.isSignedIn ? _deleteBooks : null,
     ),
     AppRoute.statistik when _limited => ProLockedCard(
       onUpgrade: () => unawaited(_subs.presentPaywall()),
@@ -549,11 +588,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([_c, _auth, _subs]),
-      builder: (context, _) => LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= kWideBreakpoint;
-          return wide ? _buildWeb() : _buildMobile();
+      builder: (context, _) => PopScope(
+        canPop: _c.selection == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _c.endSelection();
         },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= kWideBreakpoint;
+            return wide ? _buildWeb() : _buildMobile();
+          },
+        ),
       ),
     );
   }
@@ -567,40 +612,42 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         bottom: false,
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              decoration: const BoxDecoration(
-                color: Color(0xE6FAFAFB),
-                border: Border(bottom: BorderSide(color: AppColors.line)),
-              ),
-              child: Row(
-                children: [
-                  const _BrandMark(),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _c.route == AppRoute.beranda
-                              ? 'Keeppage'
-                              : _c.route.title,
-                          key: const Key('header-title'),
-                          style: AppFonts.sans(
-                            size: 15,
-                            weight: FontWeight.w600,
-                            letterSpacing: -0.2,
+            if (_c.selection != null)
+              SelectionHeader(controller: _c)
+            else
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                decoration: const BoxDecoration(
+                  color: Color(0xE6FAFAFB),
+                  border: Border(bottom: BorderSide(color: AppColors.line)),
+                ),
+                child: Row(
+                  children: [
+                    const _BrandMark(),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _c.route == AppRoute.beranda
+                                ? 'Keeppage'
+                                : _c.route.title,
+                            key: const Key('header-title'),
+                            style: AppFonts.sans(
+                              size: 15,
+                              weight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        const _SyncedLabel(),
-                      ],
+                          const SizedBox(height: 2),
+                          const _SyncedLabel(),
+                        ],
+                      ),
                     ),
-                  ),
-                  _RoundAddButton(onTap: () => _openPicker(false)),
-                ],
+                  ],
+                ),
               ),
-            ),
             Expanded(
               child: SingleChildScrollView(
                 controller: _scroll,
@@ -611,7 +658,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           ],
         ),
       ),
-      bottomNavigationBar: _BottomNav(current: _c.route, onTap: _navigate),
+      bottomNavigationBar: _c.selection != null
+          ? SelectionDeleteBar(controller: _c, onDelete: _deleteBooks)
+          : _BottomNav(current: _c.route, onTap: _navigate),
     );
   }
 
@@ -620,6 +669,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return Scaffold(
       key: const Key('layout-web'),
       backgroundColor: AppColors.canvas,
+      bottomNavigationBar: _c.selection == null
+          ? null
+          : SelectionDeleteBar(controller: _c, onDelete: _deleteBooks),
       body: Row(
         children: [
           _Sidebar(
@@ -634,77 +686,56 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           Expanded(
             child: Column(
               children: [
-                Container(
-                  height: 64,
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
-                  decoration: const BoxDecoration(
-                    color: Color(0xD9FAFAFB),
-                    border: Border(bottom: BorderSide(color: AppColors.line)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _c.route.title,
-                          key: const Key('header-title'),
-                          style: AppFonts.sans(
-                            size: 15,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.line),
-                        ),
-                        child: Row(
-                          children: [
-                            const _Dot(color: AppColors.emerald),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Cloud Sync',
-                              style: AppFonts.sans(
-                                size: 11,
-                                weight: FontWeight.w500,
-                                color: AppColors.muted,
-                              ),
+                if (_c.selection != null)
+                  SelectionHeader(controller: _c)
+                else
+                  Container(
+                    height: 64,
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    decoration: const BoxDecoration(
+                      color: Color(0xD9FAFAFB),
+                      border: Border(bottom: BorderSide(color: AppColors.line)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _c.route.title,
+                            key: const Key('header-title'),
+                            style: AppFonts.sans(
+                              size: 15,
+                              weight: FontWeight.w600,
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      FilledButton.icon(
-                        key: const Key('add-from-drive'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.ink,
+                        Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
+                            horizontal: 10,
+                            vertical: 4,
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: () => _openPicker(true),
-                        icon: const Icon(Icons.add, size: 16),
-                        label: Text(
-                          'Tambah dari Drive',
-                          style: AppFonts.sans(
-                            size: 12,
-                            weight: FontWeight.w500,
+                          decoration: BoxDecoration(
                             color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.line),
+                          ),
+                          child: Row(
+                            children: [
+                              const _Dot(color: AppColors.emerald),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Cloud Sync',
+                                style: AppFonts.sans(
+                                  size: 11,
+                                  weight: FontWeight.w500,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scroll,
@@ -771,30 +802,6 @@ class _SyncedLabel extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _RoundAddButton extends StatelessWidget {
-  const _RoundAddButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.ink,
-      shape: const CircleBorder(),
-      child: InkWell(
-        key: const Key('add-from-drive'),
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: const SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(Icons.add, size: 18, color: Colors.white),
-        ),
-      ),
     );
   }
 }

@@ -315,12 +315,16 @@ class BookGrid extends StatelessWidget {
     required this.captionBuilder,
     required this.onTap,
     this.captionHeight = 70,
+    this.coverOverlay,
   });
 
   final List<Book> books;
   final Widget Function(Book book) captionBuilder;
   final void Function(Book book) onTap;
   final double captionHeight;
+
+  /// Drawn over each cover (the selection marks on Rak).
+  final Widget Function(Book book)? coverOverlay;
 
   @override
   Widget build(BuildContext context) {
@@ -351,7 +355,15 @@ class BookGrid extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    BookCover.of(b),
+                    if (coverOverlay case final overlay?)
+                      Stack(
+                        children: [
+                          BookCover.of(b),
+                          Positioned.fill(child: overlay(b)),
+                        ],
+                      )
+                    else
+                      BookCover.of(b),
                     const SizedBox(height: 10),
                     captionBuilder(b),
                   ],
@@ -361,6 +373,50 @@ class BookGrid extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Shown instead of the books when the library has none.
+class EmptyShelf extends StatelessWidget {
+  const EmptyShelf({super.key, required this.onImport});
+
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('shelf-empty'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(28),
+      decoration: cardDecoration(),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.auto_stories_outlined,
+            size: 28,
+            color: AppColors.subtle,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Rak masih kosong',
+            style: AppFonts.sans(size: 14, weight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Tambahkan ebook PDF atau EPUB pertamamu.',
+            textAlign: TextAlign.center,
+            style: AppFonts.sans(size: 12, color: AppColors.muted),
+          ),
+          const SizedBox(height: 16),
+          DarkPillButton(
+            key: const Key('shelf-empty-add'),
+            label: 'Tambah buku',
+            icon: Icons.add,
+            onTap: onImport,
+          ),
+        ],
+      ),
     );
   }
 }

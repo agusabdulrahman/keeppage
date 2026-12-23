@@ -165,6 +165,19 @@ class BooksRepository {
         .isFilter('author', null);
   }
 
+  /// Removes a book from the library; its highlights and reading sessions go
+  /// with it (FK cascade). The file in Google Drive is not touched.
+  Future<void> deleteBook(Book book) async {
+    await _client.from('books').delete().eq('id', book.id);
+    final cover = book.coverPath;
+    if (cover == null || cover.isEmpty) return;
+    try {
+      await _client.storage.from(kCoversBucket).remove([cover]);
+    } on Exception catch (e) {
+      debugPrint('cover of ${book.id} not removed: $e');
+    }
+  }
+
   /// Saves picked Drive files as books. Files already in the library are
   /// skipped (unique user_id + drive_file_id). Returns how many were sent.
   Future<int> addFromDrive(List<PickedDriveFile> files) async {

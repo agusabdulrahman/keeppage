@@ -38,8 +38,8 @@ Path file relatif terhadap `lib/`. Cara menguji tiap fitur ada di [`FEATURE_MAP.
 ### Rak
 - ✅ Grid buku, 2 sampai 5 kolom sesuai lebar layar.
 - ✅ Tombol **Import**.
-- ⬜ Hapus buku.
-- ⬜ Tampilan rak kosong (akun tanpa buku masih melihat buku contoh).
+- ✅ Hapus buku dari rak (file di Drive tetap ada).
+- ✅ Tampilan rak kosong untuk akun tanpa buku.
 
 ### Statistik
 - ✅ Streak, halaman, jam baca, dan heatmap 9 minggu dari sesi baca.
