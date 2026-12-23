@@ -19,6 +19,9 @@ external JSPromise<JSString> _pustakaUploadChosen(JSString accessToken);
 @JS('pustakaIsStandalone')
 external JSBoolean _pustakaIsStandalone();
 
+@JS('pustakaIsIos')
+external JSBoolean _pustakaIsIos();
+
 @JS('pustakaCloseTab')
 external void _pustakaCloseTab();
 
@@ -51,6 +54,9 @@ Future<List<PickedDriveFile>> uploadChosenFiles(String accessToken) async {
 
 /// True in an installed PWA (no browser Back button).
 bool isStandaloneApp() => _pustakaIsStandalone().toDart;
+
+/// True on iPhone and iPad.
+bool isIosBrowser() => _pustakaIsIos().toDart;
 
 /// Closes a tab the app opened itself (ignored by the browser otherwise).
 void closeThisTab() => _pustakaCloseTab();

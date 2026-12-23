@@ -365,6 +365,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(
       showAddBookSheet(
         context,
+        isIos: isIosBrowser(),
         // Both run inside the tap: the file dialog needs a user gesture.
         onUpload: _uploadFromDevice,
         onPickFromDrive: () => isStandaloneApp()
