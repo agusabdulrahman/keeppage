@@ -5,7 +5,6 @@ import 'package:archive/archive.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pustakadrive/app/theme.dart';
 import 'package:pustakadrive/data/library_controller.dart';
 import 'package:pustakadrive/data/models.dart';
 import 'package:pustakadrive/pages/epub_reader_page.dart';
@@ -51,8 +50,6 @@ Book _book() => Book(
 );
 
 void main() {
-  setUpAll(() => AppFonts.useGoogleFonts = false);
-
   test('EpubPosition parses, prints and gives book percent', () {
     final p = EpubPosition.parse('1:0.5');
     expect(p.chapter, 1);

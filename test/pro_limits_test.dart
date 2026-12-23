@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pustakadrive/app/app_shell.dart';
 import 'package:pustakadrive/app/pro_limits.dart';
-import 'package:pustakadrive/app/theme.dart';
 import 'package:pustakadrive/data/library_controller.dart';
 import 'package:pustakadrive/data/models.dart';
 import 'package:pustakadrive/data/subscription_service.dart';
@@ -46,8 +45,6 @@ Future<void> _pump(
 }
 
 void main() {
-  setUpAll(() => AppFonts.useGoogleFonts = false);
-
   testWidgets('statistics are locked for free accounts', (tester) async {
     final subs = _FakeSubscription();
     await _pump(tester, subs, LibraryController());

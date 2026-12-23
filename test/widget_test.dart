@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pustakadrive/app/theme.dart';
 import 'package:pustakadrive/main.dart';
 
 Future<void> pumpAt(WidgetTester tester, Size size) async {
@@ -12,8 +11,6 @@ Future<void> pumpAt(WidgetTester tester, Size size) async {
 }
 
 void main() {
-  setUpAll(() => AppFonts.useGoogleFonts = false);
-
   testWidgets('narrow screen uses the mobile layout with bottom nav', (
     tester,
   ) async {

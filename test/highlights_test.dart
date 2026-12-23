@@ -8,7 +8,6 @@ import 'package:pustakadrive/data/models.dart';
 import 'package:pustakadrive/pages/other_pages.dart';
 
 void main() {
-  setUpAll(() => AppFonts.useGoogleFonts = false);
   final now = DateTime.utc(2026, 12, 21, 12);
 
   Map<String, dynamic> row({

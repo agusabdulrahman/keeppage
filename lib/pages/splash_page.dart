@@ -1,7 +1,6 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../app/theme.dart';
 
@@ -106,19 +105,7 @@ class _SplashPageState extends State<SplashPage>
     _start();
   }
 
-  /// Waits briefly for the fonts so the wordmark does not swap mid-animation.
   Future<void> _start() async {
-    if (AppFonts.useGoogleFonts) {
-      try {
-        await GoogleFonts.pendingFonts([
-          AppFonts.display(italic: true),
-          AppFonts.sans(),
-        ]).timeout(const Duration(seconds: 1));
-      } on Exception catch (e) {
-        debugPrint('Splash fonts unavailable: $e');
-      }
-    }
-    if (!mounted) return;
     if (SplashPage.soundEnabled) _playSound();
     await _controller.forward();
     if (mounted) widget.onDone();

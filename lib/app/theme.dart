@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens from docs/design-templates (Keeppage v2).
 abstract final class AppColors {
@@ -21,10 +20,12 @@ abstract final class AppColors {
 /// Width at which the web layout (sidebar + top bar) replaces the mobile one.
 const double kWideBreakpoint = 900;
 
-/// Fonts: Inter (sans), Instrument Serif (display), Lora (reading).
-/// Tests turn [useGoogleFonts] off so no network fetch happens.
+/// Fonts: Inter (sans), Instrument Serif (display), Lora (reading). They are
+/// bundled (see pubspec.yaml), so text never swaps fonts while loading.
 abstract final class AppFonts {
-  static bool useGoogleFonts = true;
+  static const String sansFamily = 'Inter';
+  static const String displayFamily = 'InstrumentSerif';
+  static const String serifFamily = 'Lora';
 
   static TextStyle sans({
     double size = 14,
@@ -32,50 +33,40 @@ abstract final class AppFonts {
     Color color = AppColors.ink,
     double? height,
     double? letterSpacing,
-  }) {
-    final base = TextStyle(
-      fontSize: size,
-      fontWeight: weight,
-      color: color,
-      height: height,
-      letterSpacing: letterSpacing,
-    );
-    return useGoogleFonts ? GoogleFonts.inter(textStyle: base) : base;
-  }
+  }) => TextStyle(
+    fontFamily: sansFamily,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
 
   static TextStyle display({
     double size = 22,
     Color color = AppColors.ink,
     bool italic = false,
     double height = 1.1,
-  }) {
-    final base = TextStyle(
-      fontSize: size,
-      color: color,
-      height: height,
-      fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-    );
-    return useGoogleFonts
-        ? GoogleFonts.instrumentSerif(textStyle: base)
-        : base.copyWith(fontFamily: 'serif');
-  }
+  }) => TextStyle(
+    fontFamily: displayFamily,
+    fontSize: size,
+    color: color,
+    height: height,
+    fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+  );
 
   static TextStyle serif({
     double size = 16,
     Color color = AppColors.ink,
     bool italic = false,
     double height = 1.85,
-  }) {
-    final base = TextStyle(
-      fontSize: size,
-      color: color,
-      height: height,
-      fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-    );
-    return useGoogleFonts
-        ? GoogleFonts.lora(textStyle: base)
-        : base.copyWith(fontFamily: 'serif');
-  }
+  }) => TextStyle(
+    fontFamily: serifFamily,
+    fontSize: size,
+    color: color,
+    height: height,
+    fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+  );
 
   static TextStyle mono({
     double size = 11,
@@ -92,6 +83,7 @@ abstract final class AppFonts {
 ThemeData buildAppTheme() {
   final base = ThemeData(
     useMaterial3: true,
+    fontFamily: AppFonts.sansFamily,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.brand,
       surface: AppColors.canvas,
@@ -100,9 +92,6 @@ ThemeData buildAppTheme() {
     splashFactory: InkSparkle.splashFactory,
   );
   return base.copyWith(
-    textTheme: AppFonts.useGoogleFonts
-        ? GoogleFonts.interTextTheme(base.textTheme)
-        : base.textTheme,
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.ink,

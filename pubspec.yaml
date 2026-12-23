@@ -11,7 +11,6 @@ dependencies:
   flutter_svg: ^2.0.9
   flutter:
     sdk: flutter
-  google_fonts: ^8.2.1
   html: ^0.15.8
   http: ^1.7.0
   image: ^4.13.1
@@ -34,3 +33,28 @@ flutter:
   assets:
     - assets/icons/keeppage-app-icon.svg
     - assets/sounds/splash.wav
+    - assets/fonts/OFL-inter.txt
+    - assets/fonts/OFL-instrumentserif.txt
+    - assets/fonts/OFL-lora.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-400.ttf
+        - asset: assets/fonts/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-400.ttf
+        - asset: assets/fonts/InstrumentSerif-400i.ttf
+          style: italic
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora-400.ttf
+        - asset: assets/fonts/Lora-400i.ttf
+          style: italic
+        - asset: assets/fonts/Lora-700.ttf
+          weight: 700

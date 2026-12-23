@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pustakadrive/app/theme.dart';
 import 'package:pustakadrive/main.dart';
 import 'package:pustakadrive/widgets/legal_links.dart';
 
 void main() {
-  setUpAll(() => AppFonts.useGoogleFonts = false);
-
   test('links resolve on the current origin or the public site', () {
     expect(
       LegalLinks.urlFor(
