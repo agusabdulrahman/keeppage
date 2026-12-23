@@ -95,7 +95,23 @@ class LibraryController extends ChangeNotifier {
     books
       ..clear()
       ..addAll(fresh);
+    _markPendingCovers();
     notifyListeners();
+  }
+
+  Set<String> _pendingCovers = const {};
+
+  /// Books whose cover is being made: they show a loading indicator.
+  void setPendingCovers(Set<String> ids) {
+    _pendingCovers = ids;
+    _markPendingCovers();
+    notifyListeners();
+  }
+
+  void _markPendingCovers() {
+    for (final b in books) {
+      b.coverLoading = _pendingCovers.contains(b.id);
+    }
   }
 
   /// Takes books off the shelf; the returned function puts them back.

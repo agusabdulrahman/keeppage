@@ -196,44 +196,61 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   /// Book ids whose cover was already tried in this session.
   final Set<String> _coverTried = {};
+  final List<Book> _coverQueue = [];
+  final Set<String> _coverPending = {};
   bool _makingCovers = false;
 
   /// Reads the real cover, title and author from each Drive file that has
   /// none yet (new books right after the Picker, older books once), one
   /// file at a time in the background, then reloads the shelves.
   Future<void> _makeMissingCovers(List<Book> books) async {
-    if (_makingCovers) return;
     final todo = books
         .where((b) => b.isRemote && b.coverPath == null)
         .where((b) => _coverTried.add(b.id))
         .toList();
     if (todo.isEmpty) return;
+    _coverQueue.addAll(todo);
+    _coverPending.addAll(todo.map((b) => b.id));
+    _c.setPendingCovers({..._coverPending});
+    if (_makingCovers) return;
     _makingCovers = true;
     final repo = BooksRepository(Supabase.instance.client);
-    var changed = false;
     try {
-      for (final b in todo) {
-        final token = await _auth.getDriveAccessToken();
-        if (token == null) return;
-        try {
-          final bytes = await downloadDriveFile(b.driveFileId, token);
-          final info = await readBookFileInfo(bytes, b.format);
-          await repo.saveFileInfo(
-            b.id,
-            coverJpeg: info.coverJpeg,
-            title: info.title,
-            author: info.author,
-            pages: b.totalPages == 0 ? info.pages : null,
-          );
-          changed = true;
-        } on Exception catch (e) {
-          debugPrint('cover for ${b.id} failed: $e');
+      // Books added while a batch runs join the queue.
+      while (_coverQueue.isNotEmpty && mounted) {
+        final done = <String>[];
+        var changed = false;
+        while (_coverQueue.isNotEmpty) {
+          final b = _coverQueue.removeAt(0);
+          done.add(b.id);
+          final token = await _auth.getDriveAccessToken();
+          if (token == null) return;
+          try {
+            final bytes = await downloadDriveFile(b.driveFileId, token);
+            final info = await readBookFileInfo(bytes, b.format);
+            await repo.saveFileInfo(
+              b.id,
+              coverJpeg: info.coverJpeg,
+              title: info.title,
+              author: info.author,
+              pages: b.totalPages == 0 ? info.pages : null,
+            );
+            changed = true;
+          } on Exception catch (e) {
+            debugPrint('cover for ${b.id} failed: $e');
+          }
         }
+        if (changed && mounted) await _loadRemoteBooks();
+        _coverPending.removeAll(done);
+        if (mounted) _c.setPendingCovers({..._coverPending});
       }
     } finally {
       _makingCovers = false;
+      // Stopped early (no token or an error): nothing is loading any more.
+      _coverQueue.clear();
+      _coverPending.clear();
+      if (mounted) _c.setPendingCovers(const {});
     }
-    if (changed && mounted) await _loadRemoteBooks();
   }
 
   Future<void> _signIn() async {

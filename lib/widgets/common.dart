@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
@@ -14,6 +15,8 @@ class BookCover extends StatelessWidget {
     required this.colors,
     this.titleSize = 17,
     this.imageUrl,
+    this.cacheKey,
+    this.loading = false,
   });
 
   factory BookCover.of(Book b, {double titleSize = 17}) => BookCover(
@@ -24,6 +27,8 @@ class BookCover extends StatelessWidget {
     colors: b.coverColors,
     titleSize: titleSize,
     imageUrl: b.coverImageUrl,
+    cacheKey: b.coverPath,
+    loading: b.coverLoading,
   );
 
   final String title;
@@ -33,9 +38,15 @@ class BookCover extends StatelessWidget {
   final List<Color> colors;
   final double titleSize;
 
-  /// Real cover picture (signed Storage URL). The gradient cover with the
-  /// title stays underneath while it loads or if it fails.
+  /// Real cover picture (signed Storage URL). While it loads only the plain
+  /// gradient shows; the title is drawn when there is no picture or it fails.
   final String? imageUrl;
+
+  /// Stable name of the picture: the signed URL changes on every load.
+  final String? cacheKey;
+
+  /// The picture is still being made: a spinner instead of the title.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -89,69 +100,90 @@ class BookCover extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            accentLabel,
-                            style: meta,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Text(format, style: meta),
-                      ],
-                    ),
-                    const Spacer(),
-                    Text(
-                      title,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.sans(
-                        size: titleSize * 0.72,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.sans(
-                        size: 9.5,
-                        color: Colors.white.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      'Keeppage',
-                      style: AppFonts.sans(
-                        size: 8.5,
-                        weight: FontWeight.w500,
-                        color: Colors.white.withValues(alpha: 0.45),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               if (imageUrl case final url?)
                 Positioned.fill(
-                  child: Image.network(
-                    url,
+                  child: CachedNetworkImage(
+                    imageUrl: url,
+                    cacheKey: cacheKey,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    fadeInDuration: const Duration(milliseconds: 200),
+                    errorWidget: (_, _, _) => _label(meta),
                   ),
-                ),
+                )
+              else if (loading)
+                const Positioned.fill(
+                  child: Center(
+                    child: SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(
+                        key: Key('cover-loading'),
+                        strokeWidth: 2,
+                        color: Colors.white,
+                        semanticsLabel: 'Memuat cover',
+                      ),
+                    ),
+                  ),
+                )
+              else
+                _label(meta),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _label(TextStyle meta) {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  accentLabel,
+                  style: meta,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(format, style: meta),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppFonts.sans(
+              size: titleSize * 0.72,
+              weight: FontWeight.w600,
+              color: Colors.white,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            author,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppFonts.sans(
+              size: 9.5,
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
+          ),
+          const Spacer(),
+          Text(
+            'Keeppage',
+            style: AppFonts.sans(
+              size: 8.5,
+              weight: FontWeight.w500,
+              color: Colors.white.withValues(alpha: 0.45),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -62,6 +62,9 @@ class Book {
   /// Short-lived signed URL for [coverPath], shown by BookCover.
   final String? coverImageUrl;
 
+  /// True while the cover is being made from the Drive file.
+  bool coverLoading = false;
+
   /// Times opened (`books.open_count`), for the "Sering Dibaca" shelf.
   int openCount;
 
