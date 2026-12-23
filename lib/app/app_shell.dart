@@ -91,7 +91,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final email = _auth.user?.email;
     if (email == null || email == _loadedForEmail) return;
     _loadedForEmail = email;
-    unawaited(_loadRemoteBooks());
+    _c
+      ..setLoading(true)
+      ..replaceHighlights(const []);
+    unawaited(_loadRemoteBooks().whenComplete(() => _c.setLoading(false)));
     if (_pickTab) unawaited(_pickFromDrive(closeTabWhenDone: true));
   }
 
@@ -463,6 +466,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Widget _page(bool wide) => switch (_c.route) {
+    AppRoute.beranda ||
+    AppRoute.perpustakaan ||
+    AppRoute.statistik ||
+    AppRoute.catatan when _c.loading => const Padding(
+      padding: EdgeInsets.only(top: 120),
+      child: Center(
+        child: CircularProgressIndicator(key: Key('library-loading')),
+      ),
+    ),
     AppRoute.beranda => HomePage(
       controller: _c,
       onOpenBook: _openBook,

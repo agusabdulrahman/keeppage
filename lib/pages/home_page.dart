@@ -247,7 +247,7 @@ class ContinueCard extends StatelessWidget {
                         book.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppFonts.display(size: 22),
+                        style: AppFonts.sans(size: 16, weight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(

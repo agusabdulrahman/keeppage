@@ -50,6 +50,16 @@ class LibraryController extends ChangeNotifier {
   /// Sample highlights until the signed-in user's are loaded.
   List<Highlight> highlights = _sampleHighlights;
 
+  /// True while the signed-in user's books are first being fetched, so the
+  /// sample books are not shown in their place.
+  bool loading = false;
+
+  void setLoading(bool value) {
+    if (loading == value) return;
+    loading = value;
+    notifyListeners();
+  }
+
   AppRoute route = AppRoute.beranda;
   String shelfFilter = 'Semua';
   double readerFontSize = 16.5;

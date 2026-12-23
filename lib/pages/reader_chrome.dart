@@ -58,7 +58,11 @@ class ReaderTopBar extends StatelessWidget {
                   book.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppFonts.display(size: 19, color: c.fg),
+                  style: AppFonts.sans(
+                    size: 15,
+                    weight: FontWeight.w600,
+                    color: c.fg,
+                  ),
                 ),
                 Text(
                   [
