@@ -32,6 +32,15 @@
     );
   };
 
+  // iPhone/iPad (iPadOS reports itself as a Mac with touch). Every browser
+  // there is WebKit, which blocks the Picker's Google cookies by default.
+  window.pustakaIsIos = function () {
+    return (
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    );
+  };
+
   window.pustakaCloseTab = function () {
     window.close();
   };

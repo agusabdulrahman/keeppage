@@ -29,6 +29,28 @@ void main() {
     return calls;
   }
 
+  testWidgets('iOS warns about cross-site tracking', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAddBookSheet(
+              context,
+              isIos: true,
+              onUpload: () {},
+              onPickFromDrive: () {},
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(disarankan)'), findsOneWidget);
+    expect(find.textContaining('pelacakan lintas situs'), findsOneWidget);
+  });
+
   testWidgets('upload option calls onUpload', (tester) async {
     expect(await tapOption(tester, const Key('add-upload-device')), ['upload']);
   });

@@ -19,4 +19,6 @@ Future<List<PickedDriveFile>> uploadChosenFiles(String accessToken) {
 
 bool isStandaloneApp() => false;
 
+bool isIosBrowser() => false;
+
 void closeThisTab() {}

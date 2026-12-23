@@ -12,6 +12,7 @@ Future<void> showAddBookSheet(
   BuildContext context, {
   required VoidCallback onUpload,
   required VoidCallback onPickFromDrive,
+  bool isIos = false,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -71,7 +72,9 @@ Future<void> showAddBookSheet(
               option(
                 key: const Key('add-upload-device'),
                 icon: Icons.upload_file_rounded,
-                title: 'Upload dari perangkat',
+                title: isIos
+                    ? 'Upload dari perangkat (disarankan)'
+                    : 'Upload dari perangkat',
                 subtitle:
                     'PDF / EPUB dari HP atau laptop, disimpan ke folder '
                     'Keeppage di Google Drive Anda',
@@ -81,7 +84,10 @@ Future<void> showAddBookSheet(
                 key: const Key('add-pick-drive'),
                 icon: Icons.add_to_drive_rounded,
                 title: 'Pilih dari Google Drive',
-                subtitle: 'File yang sudah ada di Drive Anda',
+                subtitle: isIos
+                    ? 'Di iPhone/iPad, izinkan pelacakan lintas situs untuk '
+                          'browser ini di Pengaturan'
+                    : 'File yang sudah ada di Drive Anda',
                 onTap: onPickFromDrive,
               ),
             ],

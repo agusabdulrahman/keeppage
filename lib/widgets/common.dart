@@ -112,10 +112,11 @@ class BookCover extends StatelessWidget {
                       title,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: AppFonts.display(
-                        size: titleSize,
+                      style: AppFonts.sans(
+                        size: titleSize * 0.72,
+                        weight: FontWeight.w600,
                         color: Colors.white,
-                        height: 1.08,
+                        height: 1.2,
                       ),
                     ),
                     const SizedBox(height: 4),
