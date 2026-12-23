@@ -8,8 +8,7 @@ const String kPrivacyPath = 'privacy.html';
 const String kTermsPath = 'terms.html';
 
 /// Public web address, used for the links outside the browser (mobile).
-const String kWebAppUrl =
-    'https://pustaka-drive.agusabdulrahman069.workers.dev/';
+const String kWebAppUrl = 'https://keeppage.agusabdulrahman069.workers.dev/';
 
 /// "Kebijakan Privasi · Ketentuan Layanan". Google's brand verification asks
 /// for a privacy policy link visible on the app's home page.
