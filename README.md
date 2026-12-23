@@ -92,7 +92,9 @@ flutter run -d chrome --web-port=3000 --dart-define-from-file=config/supabase.js
 | `GOOGLE_WEB_CLIENT_ID` | OAuth client ID tipe *Web application* |
 | `GOOGLE_API_KEY` | Browser key, dibatasi ke Google Picker API + domain aplikasi |
 
-Port `3000` dipakai karena domain itu yang didaftarkan di Google Cloud dan Supabase.
+Port `3000` dipakai karena domain itu yang didaftarkan di Google Cloud dan Supabase. Di Windows cukup jalankan `.\tool\run_web.ps1`.
+
+Pengaturan Supabase dan Google cukup sekali. *Site URL* tetap alamat produksi; `http://localhost:3000` ada di *Redirect URLs* berdampingan dengan alamat produksi.
 
 ## Setup backend (sekali saja)
 
