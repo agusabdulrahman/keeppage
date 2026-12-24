@@ -6,7 +6,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      flutter: stable
+      flutter: 3.41.2 # keep in step with .github/workflows/verify.yml
       xcode: latest
       cocoapods: default
       groups:
