@@ -6,6 +6,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../app/theme.dart';
 import '../data/epub/highlight_ranges.dart';
+import '../data/error_message.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../widgets/highlight_sheet.dart';
@@ -205,7 +206,9 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
       setState(() => _selected = const []);
       showAppToast(context, 'Highlight disimpan');
     } on Exception catch (e) {
-      if (mounted) showAppToast(context, 'Gagal menyimpan highlight: $e');
+      if (mounted) {
+        showAppToast(context, 'Highlight gagal disimpan. ${errorMessage(e)}');
+      }
     }
   }
 
@@ -270,12 +273,15 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                   child: FutureBuilder<Uint8List>(
                     future: _bytes,
                     builder: (context, snap) {
-                      if (snap.hasError) {
+                      // A retry keeps the old error until the new load ends.
+                      if (snap.hasError &&
+                          snap.connectionState == ConnectionState.done) {
                         return ReaderErrorView(
                           error: snap.error,
                           colors: c,
-                          onRetry: () =>
-                              setState(() => _bytes = widget.loadBytes()),
+                          onRetry: () => setState(() {
+                            _bytes = widget.loadBytes();
+                          }),
                           onReauth: widget.onReauth,
                         );
                       }
@@ -347,11 +353,9 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                 ),
                 ReaderFooter(
                   colors: c,
-                  label: _total == 0
-                      ? 'Memuat…'
-                      : 'Hal $_page / $_total · $pct%',
+                  label: _total == 0 ? '' : 'Hal $_page / $_total · $pct%',
                   percent: pct,
-                  onPrev: _page > 1 ? () => _go(-1) : null,
+                  onPrev: _total > 0 && _page > 1 ? () => _go(-1) : null,
                   onNext: _page < _total ? () => _go(1) : null,
                 ),
               ],

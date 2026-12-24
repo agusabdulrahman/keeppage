@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 import '../data/drive_files.dart';
+import '../data/error_message.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
@@ -259,10 +262,33 @@ class ReaderFooter extends StatelessWidget {
   }
 }
 
-class ReaderLoadingView extends StatelessWidget {
+class ReaderLoadingView extends StatefulWidget {
   const ReaderLoadingView({super.key, required this.colors});
 
   final ReaderColors colors;
+
+  @override
+  State<ReaderLoadingView> createState() => _ReaderLoadingViewState();
+}
+
+class _ReaderLoadingViewState extends State<ReaderLoadingView> {
+  late final Timer _slowTimer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _slowTimer = Timer(
+      const Duration(seconds: 8),
+      () => setState(() => _slow = true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _slowTimer.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -283,9 +309,20 @@ class ReaderLoadingView extends StatelessWidget {
             'Memuat dari Google Drive…',
             style: AppFonts.sans(
               size: 12,
-              color: colors.fg.withValues(alpha: 0.6),
+              color: widget.colors.fg.withValues(alpha: 0.6),
             ),
           ),
+          if (_slow) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Koneksi lambat, tunggu sebentar.',
+              key: const Key('reader-slow'),
+              style: AppFonts.sans(
+                size: 11,
+                color: widget.colors.fg.withValues(alpha: 0.45),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -309,6 +346,12 @@ class ReaderErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final needsLogin = error is DriveAuthException;
+    final offline = isNetworkError(error);
+    final title = needsLogin
+        ? 'Perlu masuk lagi'
+        : offline
+        ? 'Tidak bisa terhubung'
+        : 'Buku gagal dimuat';
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -322,9 +365,22 @@ class ReaderErrorView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '$error',
+              title,
               textAlign: TextAlign.center,
-              style: AppFonts.sans(size: 13, color: colors.fg),
+              style: AppFonts.sans(
+                size: 15,
+                weight: FontWeight.w600,
+                color: colors.fg,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              errorMessage(error),
+              textAlign: TextAlign.center,
+              style: AppFonts.sans(
+                size: 13,
+                color: colors.fg.withValues(alpha: 0.65),
+              ),
             ),
             const SizedBox(height: 16),
             FilledButton(

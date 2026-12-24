@@ -12,6 +12,7 @@ import '../data/books_repository.dart';
 import '../data/covers.dart';
 import '../data/drive_files.dart';
 import '../data/drive_picker/drive_picker.dart';
+import '../data/error_message.dart';
 import '../data/highlights_repository.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
@@ -31,6 +32,7 @@ import '../widgets/selection_bars.dart';
 import '../widgets/add_book_sheet.dart';
 import '../widgets/drive_picker.dart';
 import '../widgets/legal_links.dart';
+import '../widgets/load_error.dart';
 import '../widgets/pro_lock.dart';
 import 'env.dart';
 import 'pro_limits.dart';
@@ -61,6 +63,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       widget.subscription ?? SubscriptionService();
   final ScrollController _scroll = ScrollController();
   String? _loadedForEmail;
+
+  /// False until the account's books arrived once; [_loadError] says why.
+  bool _booksLoaded = false;
+  Object? _loadError;
 
   /// Opened by the installed PWA as `?pick=drive`: run the Drive Picker in
   /// this browser tab (it has a Back button), then close the tab.
@@ -96,8 +102,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _onAuthChanged() {
     unawaited(_subs.syncUser(_auth.user?.id));
     final email = _auth.user?.email;
+    if (email == null) _loadError = null;
     if (email == null || email == _loadedForEmail) return;
     _loadedForEmail = email;
+    _booksLoaded = false;
+    _loadError = null;
     _newBooks.reset();
     _c
       ..setLoading(true)
@@ -111,8 +120,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     try {
       final books = await BooksRepository(
         Supabase.instance.client,
-      ).fetchBooks();
+      ).fetchBooks().timeout(const Duration(seconds: 20));
       if (!mounted) return;
+      _booksLoaded = true;
+      if (_loadError != null) setState(() => _loadError = null);
       _c.replaceBooks([
         for (final b in books)
           if (!_removal.hiddenIds.contains(b.id)) b,
@@ -122,8 +133,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       unawaited(_loadStats());
       unawaited(_loadHighlights());
     } on Exception catch (e) {
-      if (mounted) showAppToast(context, 'Gagal memuat buku: $e');
+      if (!mounted) return;
+      // Books already on screen stay there.
+      if (_booksLoaded) {
+        showAppToast(context, 'Buku gagal dimuat. ${errorMessage(e)}');
+      } else {
+        setState(() => _loadError = e);
+      }
     }
+  }
+
+  Future<void> _retryBooks() async {
+    _c.setLoading(true);
+    await _loadRemoteBooks();
+    if (mounted) _c.setLoading(false);
   }
 
   Future<void> _loadHighlights() async {
@@ -149,7 +172,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ]);
       showAppToast(context, 'Highlight dihapus');
     } on Exception catch (e) {
-      if (mounted) showAppToast(context, 'Gagal menghapus: $e');
+      if (mounted) showAppToast(context, 'Gagal menghapus. ${errorMessage(e)}');
     }
   }
 
@@ -163,7 +186,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       unawaited(_loadStats());
     },
     onError: (e) {
-      if (mounted) showAppToast(context, 'Gagal menghapus: $e');
+      if (mounted) showAppToast(context, 'Gagal menghapus. ${errorMessage(e)}');
     },
   );
 
@@ -232,9 +255,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         while (_coverQueue.isNotEmpty) {
           final b = _coverQueue.removeAt(0);
           done.add(b.id);
-          final token = await _auth.getDriveAccessToken();
-          if (token == null) return;
           try {
+            final token = await _auth.getDriveAccessToken();
+            if (token == null) return;
             final bytes = await downloadDriveFile(b.driveFileId, token);
             final info = await readBookFileInfo(bytes, b.format);
             await repo.saveFileInfo(
@@ -266,7 +289,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     try {
       await _auth.signInWithGoogle();
     } on Exception catch (e) {
-      if (mounted) showAppToast(context, 'Gagal masuk: $e');
+      if (mounted) showAppToast(context, 'Gagal masuk. ${errorMessage(e)}');
     }
   }
 
@@ -276,6 +299,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _loadedForEmail = null;
     _stats = null;
     if (mounted) showAppToast(context, 'Kamu sudah keluar');
+  }
+
+  Future<void> _deleteAccount() async {
+    await _removal.commit();
+    await _auth.deleteAccount();
+    _loadedForEmail = null;
+    _stats = null;
   }
 
   @override
@@ -438,7 +468,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   /// Signed in on web → choose "Upload dari perangkat" or "Pilih dari
-  /// Drive". Offline → the design's sample picker.
+  /// Drive". Android and iOS open the system file picker (Drive can be listed there).
+  /// Offline → the design's sample picker.
   void _openPicker(bool wide) {
     if (!_auth.isSignedIn) {
       if (_auth.isConfigured) {
@@ -453,17 +484,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       showAppToast(context, 'Tambah buku belum tersedia di perangkat ini');
       return;
     }
+    // No Google Picker outside the web: skip the choice.
+    if (!kHasInAppPicker) {
+      _uploadFromDevice();
+      return;
+    }
     unawaited(
       showAddBookSheet(
         context,
         isIos: isIosBrowser(),
-        driveInBrowser: !kHasInAppPicker,
         // Both run inside the tap: the file dialog needs a user gesture.
         onUpload: _uploadFromDevice,
         onPickFromDrive: () {
-          if (!kHasInAppPicker) {
-            _openWebPicker();
-          } else if (isStandaloneApp()) {
+          if (isStandaloneApp()) {
             _openPickerInBrowserTab();
           } else {
             unawaited(_pickFromDrive());
@@ -483,16 +516,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
     unawaited(launchUrl(url, webOnlyWindowName: '_blank'));
     showAppToast(context, 'Pilih file di tab browser, lalu kembali ke sini');
-  }
-
-  /// The Android app has no Picker: use the web app's, in the browser. The
-  /// shelves reload when the app is resumed.
-  void _openWebPicker() {
-    final url = Uri.parse(
-      kWebAppUrl,
-    ).replace(queryParameters: {'pick': kPickInTabValue});
-    unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
-    showAppToast(context, 'Pilih file di browser, lalu kembali ke sini');
   }
 
   /// Token for Drive, or null after asking the user to sign in again.
@@ -516,13 +539,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(() async {
       final count = await chosen;
       if (count == 0 || !mounted) return;
-      final token = await _driveTokenOrSignIn();
-      if (token == null || !mounted) return;
-      showAppToast(context, 'Mengunggah $count file ke Google Drive…');
       try {
+        final token = await _driveTokenOrSignIn();
+        if (token == null || !mounted) return;
+        showAppToast(context, 'Mengunggah $count file ke Google Drive…');
         await _addPickedFiles(await uploadChosenFiles(token));
       } on Exception catch (e) {
-        if (mounted) showAppToast(context, 'Gagal mengunggah: $e');
+        if (mounted) {
+          showAppToast(context, 'Gagal mengunggah. ${errorMessage(e)}');
+        }
       }
     }());
   }
@@ -532,9 +557,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       showAppToast(context, 'GOOGLE_API_KEY belum diatur di config');
       return;
     }
-    final token = await _driveTokenOrSignIn();
-    if (token == null || !mounted) return;
     try {
+      final token = await _driveTokenOrSignIn();
+      if (token == null || !mounted) return;
       final files = await pickDriveFiles(
         accessToken: token,
         apiKey: Env.googleApiKey,
@@ -547,7 +572,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         closeThisTab();
       }
     } on Exception catch (e) {
-      if (mounted) showAppToast(context, 'Gagal menambahkan: $e');
+      if (mounted) {
+        showAppToast(context, 'Gagal menambahkan. ${errorMessage(e)}');
+      }
     }
   }
 
@@ -579,6 +606,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       child: Center(
         child: CircularProgressIndicator(key: Key('library-loading')),
       ),
+    ),
+    AppRoute.beranda ||
+    AppRoute.perpustakaan ||
+    AppRoute.statistik ||
+    AppRoute.catatan when _loadError != null => LoadErrorView(
+      error: _loadError!,
+      onRetry: _retryBooks,
     ),
     AppRoute.beranda => HomePage(
       controller: _c,
@@ -614,6 +648,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       highlights: _c.highlights,
       onSignIn: _auth.isConfigured && !_auth.isSignedIn ? _signIn : null,
       onSignOut: _auth.isSignedIn ? _signOut : null,
+      onDeleteAccount: _auth.isSignedIn ? _deleteAccount : null,
       subscription: _subs,
     ),
   };

@@ -147,9 +147,17 @@ Aturan kerja:
 - Dilarang mematikan lint dengan `// ignore:` dan sejenisnya; perbaiki akar masalahnya.
 - Alur fitur untuk dicoba manual ada di [`FEATURE_MAP.md`](FEATURE_MAP.md); aturan untuk agen AI di [`AGENTS.md`](AGENTS.md).
 
+## Uji di iPhone (Codemagic + Sideloadly)
+
+`codemagic.yaml` membuat IPA tanpa signing (workflow `ios-sideload`).
+
+1. Di Codemagic, tambahkan `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` ke grup variabel `keeppage`.
+2. Jalankan workflow dari branch yang ingin diuji, lalu unduh `Keeppage-unsigned.ipa`.
+3. Pasang ke iPhone dengan Sideloadly memakai Apple ID Anda. Dengan Apple ID gratis, aplikasi berlaku 7 hari.
+
 ## Build Android & rilis Play Store
 
-Identitas aplikasi: nama store **KeepPage: Cloud Ebook Reader**, label launcher `KeepPage`, package `app.keeppage.reader` (tidak bisa diubah lagi setelah dibuat di Play Console).
+Identitas aplikasi: nama store **KeepPage: Cloud Ebook Reader**, label launcher `KeepPage`, package `app.keeppage.reader` (tidak bisa diubah lagi setelah dibuat di Play Console). Bundle ID iOS sama: `app.keeppage.reader`.
 
 ```bash
 flutter clean
@@ -170,7 +178,7 @@ Catatan:
 
 ## Batasan saat ini
 
-- Google Drive Picker hanya ada di web. Aplikasi Android bisa upload dari perangkat; memilih file yang sudah ada di Drive dibuka lewat web di browser. Di iOS belum bisa menambah buku.
+- Google Drive Picker hanya ada di web. Aplikasi Android dan iOS memakai pemilih file bawaan (Drive juga muncul di sana; di iOS lewat aplikasi Files, kalau aplikasi Google Drive terpasang); file yang dipilih disalin ke folder "Keeppage".
 - PDF hasil scan (tanpa teks) tidak bisa di-highlight.
 - Reader EPUB menampilkan teks saja (gambar dan tabel di dalam buku belum).
 - EPUB ber-DRM tidak bisa dibuka.
