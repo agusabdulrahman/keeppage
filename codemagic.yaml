@@ -6,7 +6,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      flutter: 3.41.2 # keep in step with .github/workflows/verify.yml
+      flutter: stable
       xcode: latest
       cocoapods: default
       groups:
@@ -19,6 +19,10 @@ workflows:
           : "${SUPABASE_PUBLISHABLE_KEY:?add it to the keeppage variable group}"
           printf '{"SUPABASE_URL":"%s","SUPABASE_PUBLISHABLE_KEY":"%s"}\n' \
             "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" > config/supabase.json
+      # The RevenueCat version these plugins pin is not on CocoaPods, only
+      # on Swift Package Manager (off by default in some Flutter versions).
+      - name: Enable Swift Package Manager
+        script: flutter config --enable-swift-package-manager
       - name: Get packages
         script: flutter pub get
       - name: Test
