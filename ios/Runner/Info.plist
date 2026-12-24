@@ -38,6 +38,9 @@
 	<!-- app_links handles the Google sign-in return, not Flutter (as on Android). -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	<!-- Only HTTPS, so uploads are not asked about export compliance. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

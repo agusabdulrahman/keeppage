@@ -1,5 +1,6 @@
-# Unsigned IPA for testing on your own iPhone with Sideloadly, which signs it
-# with your Apple ID. Not for TestFlight or the App Store.
+# ios-sideload: unsigned IPA for testing on your own iPhone with Sideloadly,
+# which signs it with your Apple ID. Not for TestFlight or the App Store.
+# ios-testflight: signed IPA uploaded to App Store Connect.
 workflows:
   ios-sideload:
     name: iOS unsigned IPA (Sideloadly)
@@ -13,7 +14,8 @@ workflows:
         # Codemagic → app → Environment variables, group "keeppage".
         - keeppage
     scripts:
-      - name: Write app config
+      - &write_app_config
+        name: Write app config
         script: |
           : "${SUPABASE_URL:?add it to the keeppage variable group}"
           : "${SUPABASE_PUBLISHABLE_KEY:?add it to the keeppage variable group}"
@@ -26,11 +28,14 @@ workflows:
             "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" > config/supabase.json
       # The RevenueCat version these plugins pin is not on CocoaPods, only
       # on Swift Package Manager (off by default in some Flutter versions).
-      - name: Enable Swift Package Manager
+      - &enable_spm
+        name: Enable Swift Package Manager
         script: flutter config --enable-swift-package-manager
-      - name: Get packages
+      - &get_packages
+        name: Get packages
         script: flutter pub get
-      - name: Test
+      - &run_tests
+        name: Test
         script: flutter test
       - name: Build iOS without signing
         script: |
@@ -44,3 +49,40 @@ workflows:
           zip -qry Keeppage-unsigned.ipa Payload
     artifacts:
       - build/sideload/Keeppage-unsigned.ipa
+
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      # Name of the API key in Codemagic → Team integrations → Developer Portal.
+      app_store_connect: Codemagic
+    environment:
+      flutter: 3.41.2 # keep in step with .github/workflows/verify.yml
+      xcode: latest
+      cocoapods: default
+      groups:
+        - keeppage
+      # Matched against Codemagic → Code signing identities.
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.keeppage.reader
+    scripts:
+      - *write_app_config
+      - *enable_spm
+      - *get_packages
+      - *run_tests
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      # The build number must rise with every upload.
+      - name: Build signed IPA
+        script: |
+          flutter build ipa --release \
+            --build-number="$PROJECT_BUILD_NUMBER" \
+            --dart-define-from-file=config/supabase.json \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
