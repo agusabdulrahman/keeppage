@@ -171,14 +171,14 @@ class LibraryController extends ChangeNotifier {
   void nextPage(Book book) {
     if (book.currentPage >= book.totalPages) return;
     book
-      ..currentPage = (book.currentPage + 5).clamp(1, book.totalPages)
+      ..currentPage = (book.currentPage + 1).clamp(1, book.totalPages)
       ..lastRead = 'Baru saja';
     notifyListeners();
   }
 
   void prevPage(Book book) {
     if (book.currentPage <= 1) return;
-    book.currentPage = (book.currentPage - 5).clamp(1, book.totalPages);
+    book.currentPage = (book.currentPage - 1).clamp(1, book.totalPages);
     notifyListeners();
   }
 
@@ -209,7 +209,7 @@ class LibraryController extends ChangeNotifier {
         totalPages: f.totalPages,
         currentPage: 0,
         lastRead: 'Baru saja',
-        timeLeft: '3j 30m',
+        timeLeft: '3 mnt',
         tags: const ['Baru Ditambahkan', 'Belum Disentuh'],
         coverColors: f.coverColors,
         accentLabel: f.accentLabel,
@@ -237,10 +237,10 @@ List<Book> _sampleBooks() => [
     author: 'Henry Manampiring',
     format: 'EPUB',
     category: 'Pengembangan Diri',
-    totalPages: 346,
-    currentPage: 225,
+    totalPages: 5,
+    currentPage: 3,
     lastRead: '10 mnt lalu',
-    timeLeft: '1j 40m',
+    timeLeft: '4 mnt',
     tags: const ['Sedang Dibaca', 'Sering Dibaca'],
     coverColors: _g(0xFF9A4E2A, 0xFF7A3519, 0xFF26140D),
     accentLabel: 'STOISISME',
@@ -268,10 +268,10 @@ List<Book> _sampleBooks() => [
     author: 'Martin Kleppmann',
     format: 'PDF',
     category: 'Teknologi',
-    totalPages: 611,
-    currentPage: 196,
+    totalPages: 5,
+    currentPage: 2,
     lastRead: 'Kemarin',
-    timeLeft: '6j 15m',
+    timeLeft: '3 mnt',
     tags: const ['Sedang Dibaca', 'Sering Dibaca'],
     coverColors: _g(0xFF0F4C81, 0xFF0B3154, 0xFF081626),
     accentLabel: 'ENGINEERING',
@@ -289,8 +289,8 @@ List<Book> _sampleBooks() => [
     author: 'Don Norman',
     format: 'EPUB',
     category: 'Desain',
-    totalPages: 368,
-    currentPage: 368,
+    totalPages: 5,
+    currentPage: 5,
     lastRead: '3 hari lalu',
     timeLeft: 'Selesai',
     tags: const ['Sering Dibaca'],
@@ -310,10 +310,10 @@ List<Book> _sampleBooks() => [
     author: 'James Clear',
     format: 'EPUB',
     category: 'Kebiasaan',
-    totalPages: 320,
-    currentPage: 90,
+    totalPages: 5,
+    currentPage: 2,
     lastRead: '5 hari lalu',
-    timeLeft: '3j 20m',
+    timeLeft: '5 mnt',
     tags: const ['Sedang Dibaca', 'Baru Ditambahkan'],
     coverColors: _g(0xFF16655A, 0xFF0E443C, 0xFF0A1F1C),
     accentLabel: 'HABITS',
@@ -331,10 +331,10 @@ List<Book> _sampleBooks() => [
     author: 'Wathan & Schoger',
     format: 'PDF',
     category: 'Desain',
-    totalPages: 252,
+    totalPages: 5,
     currentPage: 0,
     lastRead: 'Belum pernah',
-    timeLeft: '4j 10m',
+    timeLeft: '5 mnt',
     tags: const ['Baru Ditambahkan', 'Belum Disentuh'],
     coverColors: _g(0xFF3730A3, 0xFF272275, 0xFF100E2B),
     accentLabel: 'UI CRAFT',
@@ -352,10 +352,10 @@ List<Book> _sampleBooks() => [
     author: 'Cal Newport',
     format: 'EPUB',
     category: 'Produktivitas',
-    totalPages: 296,
+    totalPages: 5,
     currentPage: 0,
     lastRead: 'Belum pernah',
-    timeLeft: '4j 50m',
+    timeLeft: '5 mnt',
     tags: const ['Belum Disentuh'],
     coverColors: _g(0xFF334155, 0xFF1E293B, 0xFF0B0F19),
     accentLabel: 'FOCUS',
@@ -377,7 +377,7 @@ List<DriveFile> _sampleDrive() => [
     format: 'PDF',
     size: '14.2 MB',
     category: 'Desain',
-    totalPages: 216,
+    totalPages: 5,
     coverColors: _g(0xFF0E7490, 0xFF155E75, 0xFF082F49),
     accentLabel: 'PRODUCT',
     driveFileId: '1zX8cV_LeanUX_3rd.pdf',
@@ -389,7 +389,7 @@ List<DriveFile> _sampleDrive() => [
     format: 'EPUB',
     size: '4.8 MB',
     category: 'Fiksi',
-    totalPages: 379,
+    totalPages: 5,
     coverColors: _g(0xFF1E3A8A, 0xFF172554, 0xFF090D16),
     accentLabel: 'NOVEL',
     driveFileId: '1bN5mK_LautBercerita.epub',
@@ -401,7 +401,7 @@ List<DriveFile> _sampleDrive() => [
     format: 'PDF',
     size: '19.5 MB',
     category: 'Teknologi',
-    totalPages: 352,
+    totalPages: 5,
     coverColors: _g(0xFFB45309, 0xFF78350F, 0xFF1C1917),
     accentLabel: 'CLASSIC',
     driveFileId: '1vB4nM_PragmaticProg.pdf',
@@ -412,7 +412,7 @@ const List<Highlight> _sampleHighlights = [
   Highlight(
     bookTitle: 'Filosofi Teras',
     author: 'Henry Manampiring',
-    page: 112,
+    page: 3,
     accent: AppColors.amber,
     quote:
         'Sering kali kita lebih banyak menderita di dalam imajinasi sendiri '
@@ -423,7 +423,7 @@ const List<Highlight> _sampleHighlights = [
   Highlight(
     bookTitle: 'Designing Data-Intensive Apps',
     author: 'Martin Kleppmann',
-    page: 184,
+    page: 2,
     accent: AppColors.brand,
     quote:
         'Reliabilitas berarti sistem tetap bekerja dengan benar meskipun '
@@ -434,7 +434,7 @@ const List<Highlight> _sampleHighlights = [
   Highlight(
     bookTitle: 'The Design of Everyday Things',
     author: 'Don Norman',
-    page: 47,
+    page: 4,
     accent: AppColors.emerald,
     quote:
         'Desain yang baik jauh lebih sulit diperhatikan daripada desain yang '

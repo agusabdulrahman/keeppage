@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../app/theme.dart';
 import '../data/epub/epub_parser.dart';
 import '../data/epub/highlight_ranges.dart';
+import '../data/error_message.dart';
 import '../data/library_controller.dart';
 import '../data/models.dart';
 import '../widgets/highlight_sheet.dart';
@@ -175,7 +176,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     } on Exception catch (e) {
       if (!mounted) return;
       setState(() => _pendingQuote = null);
-      showAppToast(context, 'Gagal menyimpan highlight: $e');
+      showAppToast(context, 'Highlight gagal disimpan. ${errorMessage(e)}');
     }
   }
 
@@ -296,11 +297,15 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                   child: FutureBuilder<EpubBook>(
                     future: _epub,
                     builder: (context, snap) {
-                      if (snap.hasError) {
+                      // A retry keeps the old error until the new load ends.
+                      if (snap.hasError &&
+                          snap.connectionState == ConnectionState.done) {
                         return ReaderErrorView(
                           error: snap.error,
                           colors: c,
-                          onRetry: () => setState(() => _epub = _load()),
+                          onRetry: () => setState(() {
+                            _epub = _load();
+                          }),
                           onReauth: widget.onReauth,
                         );
                       }
@@ -369,12 +374,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                 ReaderFooter(
                   colors: c,
                   label: _chapters == 0
-                      ? 'Memuat…'
+                      ? ''
                       : 'Bab ${_pos.chapter + 1} / $_chapters · $pct%',
                   percent: pct,
                   prevLabel: '← Bab sebelumnya',
                   nextLabel: 'Bab berikutnya →',
-                  onPrev: _pos.chapter > 0
+                  onPrev: _chapters > 0 && _pos.chapter > 0
                       ? () => _goChapter(_pos.chapter - 1)
                       : null,
                   onNext: _pos.chapter < _chapters - 1

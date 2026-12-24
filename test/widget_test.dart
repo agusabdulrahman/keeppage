@@ -69,10 +69,10 @@ void main() {
     await tester.tap(find.byKey(const Key('continue-bk-1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('reader-view')), findsOneWidget);
-    expect(find.text('Hal 225 / 346 · 65%'), findsOneWidget);
+    expect(find.text('Hal 3 / 5 · 60%'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('reader-next')));
     await tester.pump();
-    expect(find.text('Hal 230 / 346 · 66%'), findsOneWidget);
+    expect(find.text('Hal 4 / 5 · 80%'), findsOneWidget);
   });
 }

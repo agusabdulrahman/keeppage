@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -25,20 +26,23 @@ Future<Uint8List> downloadDriveFile(
   String fileId,
   String accessToken, {
   http.Client? client,
+  // A slow download may take long; only one that stops moving gives up.
+  Duration stallTimeout = const Duration(seconds: 30),
 }) async {
   final c = client ?? http.Client();
   try {
-    final res = await c.get(
+    final request = http.Request(
+      'GET',
       Uri.https('www.googleapis.com', '/drive/v3/files/$fileId', {
         'alt': 'media',
       }),
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
+    )..headers['Authorization'] = 'Bearer $accessToken';
+    final res = await c.send(request).timeout(stallTimeout);
     if (res.statusCode == 401 || res.statusCode == 403) {
       throw const DriveAuthException();
     }
     if (res.statusCode != 200) throw DriveDownloadException(res.statusCode);
-    return res.bodyBytes;
+    return await http.ByteStream(res.stream.timeout(stallTimeout)).toBytes();
   } finally {
     if (client == null) c.close();
   }

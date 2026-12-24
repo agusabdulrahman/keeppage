@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../app/theme.dart';
+import '../data/error_message.dart';
 import '../widgets/legal_links.dart';
 import 'onboarding_page.dart';
 
@@ -25,9 +26,9 @@ class _LoginPageState extends State<LoginPage> {
       await widget.onGoogle();
     } on Exception catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Gagal masuk: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal masuk. ${errorMessage(e)}')),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
