@@ -17,6 +17,11 @@ workflows:
         script: |
           : "${SUPABASE_URL:?add it to the keeppage variable group}"
           : "${SUPABASE_PUBLISHABLE_KEY:?add it to the keeppage variable group}"
+          # Without https:// the app builds, but sign-in cannot open.
+          case "$SUPABASE_URL" in
+            https://*) ;;
+            *) echo "SUPABASE_URL must start with https://"; exit 1 ;;
+          esac
           printf '{"SUPABASE_URL":"%s","SUPABASE_PUBLISHABLE_KEY":"%s"}\n' \
             "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" > config/supabase.json
       # The RevenueCat version these plugins pin is not on CocoaPods, only
