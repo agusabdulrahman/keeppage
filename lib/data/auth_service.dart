@@ -139,13 +139,19 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> signInWithGoogle() async {
-    await Supabase.instance.client.auth.signInWithOAuth(
+    final opened = await Supabase.instance.client.auth.signInWithOAuth(
       OAuthProvider.google,
       redirectTo: kIsWeb ? Uri.base.origin : kMobileRedirect,
       scopes: kDriveFileScope,
       // offline + consent: Google also returns a refresh token for Drive.
       queryParams: const {'access_type': 'offline', 'prompt': 'consent'},
+      // The phone apps use the system browser: the in-app one can fail to
+      // appear on iOS.
+      authScreenLaunchMode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.externalApplication,
     );
+    if (!opened) throw const SignInNotOpenedException();
   }
 
   /// Signs out and deletes the stored Google refresh token on the server.
@@ -167,4 +173,11 @@ class AuthService extends ChangeNotifier {
     unawaited(_sub?.cancel());
     super.dispose();
   }
+}
+
+class SignInNotOpenedException implements Exception {
+  const SignInNotOpenedException();
+
+  @override
+  String toString() => 'Halaman login Google tidak bisa dibuka.';
 }
