@@ -20,9 +20,7 @@ Akun perorangan menampilkan nama asli Anda sebagai penjual di App Store.
   - Edge Function yang mencabut token Google, menghapus data dan sampul buku, lalu menghapus user. File di Google Drive tidak disentuh.
   - Perbarui `web/privacy.html`.
 - [ ] **Login Google di dalam aplikasi** (guideline 4). Kode sudah dikembalikan ke browser dalam aplikasi untuk iOS (ditutup otomatis setelah login). Tinggal diuji di iPhone.
-- [ ] **Sign in with Apple** (guideline 4.8). Ada pengecualian untuk aplikasi klien layanan pihak ketiga (di sini Google Drive), tetapi reviewer belum tentu menerimanya. Pilih salah satu:
-  - tambahkan Sign in with Apple (paling aman, tetapi akses Drive tetap butuh login Google), atau
-  - kirim tanpa itu dan jelaskan pengecualiannya di catatan review.
+- [ ] **Sign in with Apple** (guideline 4.8). Keputusan: kirim pertama **tanpa** login Apple, dengan alasan pengecualian di catatan review (bagian 8). Reviewer belum tentu menerimanya; kalau ditolak karena 4.8, tambahkan Sign in with Apple (akses Drive tetap butuh login Google).
 - [ ] **Kontak di Kebijakan Privasi.** `web/privacy.html` menunjuk ke repo `agusabdulrahman/pustaka-drive`, sedangkan remote sekarang `keeppage`. Pastikan link bisa dibuka publik, atau ganti dengan email kontak.
 - [ ] **Export compliance.** Tambahkan `ITSAppUsesNonExemptEncryption` = `false` di `ios/Runner/Info.plist` (aplikasi hanya memakai HTTPS), supaya tidak ditanya di setiap upload.
 - [ ] **Versi.** Ubah `version` di `pubspec.yaml` dari `0.1.0+1` ke `1.0.0+1`. Nomor build (`+n`) harus naik di setiap upload.
@@ -66,7 +64,10 @@ Langganan Pro tetap mati (`ENABLE_SUBSCRIPTIONS` tidak diisi) untuk rilis pertam
 ## 8. Kirim review
 
 - [ ] Sediakan akun Google khusus reviewer berisi beberapa buku contoh. Pastikan login-nya tidak meminta verifikasi tambahan.
-- [ ] Catatan review: jelaskan bahwa buku dibaca dari Google Drive milik pengguna, cara menambah buku, dan bahwa aplikasi hanya meminta akses `drive.file`.
+- [ ] Catatan review: jelaskan bahwa buku dibaca dari Google Drive milik pengguna, cara menambah buku, dan bahwa aplikasi hanya meminta akses `drive.file`. Sertakan teks ini (guideline 4.8):
+
+  > Keeppage is a reader for ebooks stored in the user's own Google Drive. Signing in with Google is required to access those files, so under Guideline 4.8 it is a client for a specific third-party service.
+
 - [ ] Pilih build dari TestFlight, lalu **Submit for Review**.
 
 Kalau ditolak, baca nomor guideline di pesan Apple, perbaiki, naikkan nomor build, lalu kirim lagi.
