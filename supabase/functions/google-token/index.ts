@@ -7,6 +7,9 @@
 //                                             409 { error: "reauth" } when Google
 //                                             no longer accepts the refresh token
 // POST { action: "revoke" }                -> { ok: true }
+// POST { action: "delete_account" }        -> { ok: true }; removes the covers,
+//                                             the Google grant and the user (all
+//                                             rows cascade). Drive is not touched.
 //
 // Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TOKEN_ENCRYPTION_KEY
 // (base64, 32 bytes). SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are built in.
@@ -71,6 +74,46 @@ async function decrypt(stored: string): Promise<string> {
     unb64(data),
   );
   return new TextDecoder().decode(plain);
+}
+
+// ---- Account deletion ---------------------------------------------------------
+type Admin = ReturnType<typeof createClient>;
+
+// Best effort: a token Google already dropped must not block the deletion.
+async function revokeGoogleGrant(admin: Admin, userId: string): Promise<void> {
+  const { data: row, error } = await admin
+    .from("google_tokens")
+    .select("refresh_token_encrypted")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!row) return;
+  try {
+    const res = await fetch("https://oauth2.googleapis.com/revoke", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        token: await decrypt(row.refresh_token_encrypted),
+      }),
+    });
+    if (!res.ok) console.warn("google revoke failed", res.status);
+  } catch (e) {
+    console.warn("google revoke failed", e);
+  }
+}
+
+// Must run before deleteUser: Supabase refuses to delete a user who still
+// owns storage objects.
+async function removeCovers(admin: Admin, userId: string): Promise<void> {
+  const covers = admin.storage.from("covers");
+  while (true) {
+    const { data, error } = await covers.list(userId, { limit: 100 });
+    if (error) throw error;
+    if (!data.length) return;
+    const removed = await covers.remove(data.map((f) => `${userId}/${f.name}`));
+    if (removed.error) throw removed.error;
+    if (!removed.data.length) throw new Error("covers could not be removed");
+  }
 }
 
 // ---- Handler ----------------------------------------------------------------
@@ -149,6 +192,14 @@ Deno.serve(async (req) => {
         .from("google_tokens")
         .delete()
         .eq("user_id", user.id);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (action === "delete_account") {
+      await revokeGoogleGrant(admin, user.id);
+      await removeCovers(admin, user.id);
+      const { error } = await admin.auth.admin.deleteUser(user.id);
       if (error) throw error;
       return json({ ok: true });
     }

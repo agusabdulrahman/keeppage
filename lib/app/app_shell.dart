@@ -278,6 +278,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (mounted) showAppToast(context, 'Kamu sudah keluar');
   }
 
+  Future<void> _deleteAccount() async {
+    await _removal.commit();
+    await _auth.deleteAccount();
+    _loadedForEmail = null;
+    _stats = null;
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -607,6 +614,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       highlights: _c.highlights,
       onSignIn: _auth.isConfigured && !_auth.isSignedIn ? _signIn : null,
       onSignOut: _auth.isSignedIn ? _signOut : null,
+      onDeleteAccount: _auth.isSignedIn ? _deleteAccount : null,
       subscription: _subs,
     ),
   };

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart' show closeInAppWebView;
 
 import '../app/env.dart';
 
@@ -52,7 +53,16 @@ class AuthService extends ChangeNotifier {
     if (!Env.hasSupabase) return;
     final auth = Supabase.instance.client.auth;
     _update(auth.currentSession);
-    _sub = auth.onAuthStateChange.listen((data) => _update(data.session));
+    _sub = auth.onAuthStateChange.listen((data) {
+      // iOS signs in inside the app; that browser stays open over the app
+      // after returning unless it is closed here.
+      if (data.event == AuthChangeEvent.signedIn &&
+          !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.iOS) {
+        unawaited(closeInAppWebView());
+      }
+      _update(data.session);
+    });
   }
 
   StreamSubscription<AuthState>? _sub;
@@ -145,11 +155,6 @@ class AuthService extends ChangeNotifier {
       scopes: kDriveFileScope,
       // offline + consent: Google also returns a refresh token for Drive.
       queryParams: const {'access_type': 'offline', 'prompt': 'consent'},
-      // The phone apps use the system browser: the in-app one can fail to
-      // appear on iOS.
-      authScreenLaunchMode: kIsWeb
-          ? LaunchMode.platformDefault
-          : LaunchMode.externalApplication,
     );
     if (!opened) throw const SignInNotOpenedException();
   }
@@ -166,6 +171,17 @@ class AuthService extends ChangeNotifier {
     }
     _storedRefreshToken = null;
     await Supabase.instance.client.auth.signOut();
+  }
+
+  /// Deletes the account and everything stored for it on the server. Files in
+  /// Google Drive stay. Throws if the server could not delete it.
+  Future<void> deleteAccount() async {
+    await Supabase.instance.client.functions.invoke(
+      'google-token',
+      body: const {'action': 'delete_account'},
+    );
+    _storedRefreshToken = null;
+    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
   }
 
   @override

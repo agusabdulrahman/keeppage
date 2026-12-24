@@ -8,6 +8,7 @@ import '../app/theme.dart';
 import '../data/highlights_repository.dart';
 import '../data/models.dart';
 import '../data/subscription_service.dart';
+import '../widgets/delete_account.dart';
 import '../widgets/legal_links.dart';
 
 /// The Profil tab: account, Google Drive connection, subscription and data.
@@ -21,6 +22,7 @@ class ProfilePage extends StatelessWidget {
     required this.highlights,
     this.onSignIn,
     this.onSignOut,
+    this.onDeleteAccount,
     this.subscription,
   });
 
@@ -37,6 +39,9 @@ class ProfilePage extends StatelessWidget {
 
   /// Set when a user is signed in.
   final VoidCallback? onSignOut;
+
+  /// Deletes the signed-in account; adds the "Hapus akun" row.
+  final Future<void> Function()? onDeleteAccount;
 
   /// Adds the Pro rows when subscriptions are available on this platform.
   final SubscriptionService? subscription;
@@ -58,6 +63,7 @@ class ProfilePage extends StatelessWidget {
     if (signIn != null) return _ConnectDriveCard(onSignIn: signIn);
 
     final subs = subscription;
+    final delete = onDeleteAccount;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -119,6 +125,14 @@ class ProfilePage extends StatelessWidget {
                         key: const Key('sign-out'),
                         title: 'Keluar dari akun',
                         onTap: onSignOut!,
+                      ),
+                    if (delete != null)
+                      _Row(
+                        key: const Key('delete-account'),
+                        title: 'Hapus akun',
+                        subtitle: 'Menghapus akun dan data Keeppage Anda',
+                        onTap: () =>
+                            unawaited(deleteAccountFlow(context, delete)),
                       ),
                   ],
                 ),
