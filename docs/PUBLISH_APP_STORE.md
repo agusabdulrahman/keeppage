@@ -21,7 +21,7 @@ Akun perorangan menampilkan nama asli Anda sebagai penjual di App Store.
   - Perbarui `web/privacy.html`.
 - [x] **Login Google di dalam aplikasi** (guideline 4). Kode sudah dikembalikan ke browser dalam aplikasi untuk iOS (ditutup otomatis setelah login). Tinggal diuji di iPhone.
 - [ ] **Sign in with Apple** (guideline 4.8). Keputusan: kirim pertama **tanpa** login Apple, dengan alasan pengecualian di catatan review (bagian 8). Reviewer belum tentu menerimanya; kalau ditolak karena 4.8, tambahkan Sign in with Apple (akses Drive tetap butuh login Google).
-- [ ] **Kontak di Kebijakan Privasi.** `web/privacy.html` menunjuk ke repo `agusabdulrahman/pustaka-drive`, sedangkan remote sekarang `keeppage`. Pastikan link bisa dibuka publik, atau ganti dengan email kontak.
+- [x] **Kontak di Kebijakan Privasi.** `web/privacy.html` dan `web/terms.html` memakai email developer `agusabdulrahman069@gmail.com`.
 - [x] **Export compliance.** Tambahkan `ITSAppUsesNonExemptEncryption` = `false` di `ios/Runner/Info.plist` (aplikasi hanya memakai HTTPS), supaya tidak ditanya di setiap upload.
 - [x] **Versi.** Ubah `version` di `pubspec.yaml` dari `0.1.0+1` ke `1.0.0+1`. Nomor build (`+n`) harus naik di setiap upload.
 

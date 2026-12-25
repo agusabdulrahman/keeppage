@@ -1,80 +1,86 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kebijakan Privasi · Keeppage</title>
-  <meta name="description" content="Kebijakan Privasi Keeppage: data apa yang dipakai, disimpan, dan cara menghapusnya.">
-  <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="legal.css">
-</head>
-<body>
-  <main>
-    <a class="back" href="./">← Kembali ke Keeppage</a>
-    <h1>Kebijakan Privasi</h1>
-    <p class="meta">Berlaku sejak 24 Desember 2026</p>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kebijakan Privasi · Keeppage</title>
+    <meta name="description" content="Kebijakan Privasi Keeppage: data apa yang dipakai, disimpan, dan cara menghapusnya." />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="stylesheet" href="legal.css" />
+  </head>
+  <body>
+    <main>
+      <a class="back" href="./">← Kembali ke Keeppage</a>
+      <h1>Kebijakan Privasi</h1>
+      <p class="meta">Berlaku sejak 25 Desember 2026</p>
 
-    <p>Keeppage adalah aplikasi pembaca ebook (PDF dan EPUB) yang membaca file langsung dari Google Drive Anda. Halaman ini menjelaskan data apa yang kami akses, apa yang kami simpan, dan bagaimana Anda mengendalikannya.</p>
+      <p>Keeppage adalah aplikasi pembaca ebook (PDF dan EPUB) yang membaca file langsung dari Google Drive Anda. Halaman ini menjelaskan data apa yang kami akses, apa yang kami simpan, dan bagaimana Anda mengendalikannya.</p>
 
-    <h2>Ringkasan</h2>
-    <ul>
-      <li>File buku Anda <strong>tetap berada di Google Drive Anda</strong>. Kami tidak menyalin atau menyimpan isi buku di server kami.</li>
-      <li>Kami hanya bisa membuka file yang <strong>Anda pilih sendiri</strong> di Keeppage (izin <code>drive.file</code>), bukan seluruh isi Drive Anda.</li>
-      <li>Kami tidak menjual data Anda, tidak menampilkan iklan, dan tidak memakai data Anda untuk melatih model AI.</li>
-    </ul>
+      <h2>Ringkasan</h2>
+      <ul>
+        <li>File buku Anda <strong>tetap berada di Google Drive Anda</strong>. Kami tidak menyalin atau menyimpan isi buku di server kami.</li>
+        <li>Kami hanya bisa membuka file yang <strong>Anda pilih sendiri</strong> di Keeppage (izin <code>drive.file</code>), bukan seluruh isi Drive Anda.</li>
+        <li>Kami tidak menjual data Anda, tidak menampilkan iklan, dan tidak memakai data Anda untuk melatih model AI.</li>
+      </ul>
 
-    <h2>Data dari akun Google</h2>
-    <p>Saat Anda masuk dengan Google, kami menerima:</p>
-    <ul>
-      <li><strong>Nama, alamat email, dan foto profil</strong> (scope <code>openid</code>, <code>email</code>, <code>profile</code>) untuk membuat akun dan menampilkan siapa yang sedang masuk.</li>
-      <li><strong>Akses ke file yang Anda pilih atau unggah melalui Keeppage</strong> (scope <code>https://www.googleapis.com/auth/drive.file</code>). Kami tidak bisa melihat, mencari, atau mengubah file lain di Drive Anda.</li>
-    </ul>
+      <h2>Data dari akun Google</h2>
+      <p>Saat Anda masuk dengan Google, kami menerima:</p>
+      <ul>
+        <li><strong>Nama, alamat email, dan foto profil</strong> (scope <code>openid</code>, <code>email</code>, <code>profile</code>) untuk membuat akun dan menampilkan siapa yang sedang masuk.</li>
+        <li><strong>Akses ke file yang Anda pilih atau unggah melalui Keeppage</strong> (scope <code>https://www.googleapis.com/auth/drive.file</code>). Kami tidak bisa melihat, mencari, atau mengubah file lain di Drive Anda.</li>
+      </ul>
 
-    <h2>Cara kami memakai data Google</h2>
-    <ul>
-      <li>Mengunduh file buku yang Anda pilih ke perangkat Anda untuk ditampilkan di reader. Unduhan dilakukan langsung dari Google Drive ke aplikasi di perangkat Anda.</li>
-      <li>Membaca judul, penulis, jumlah halaman, dan gambar sampul dari file tersebut untuk ditampilkan di rak buku.</li>
-      <li>Kami <strong>tidak</strong> mengubah, memindahkan, membagikan, atau menghapus file di Drive Anda.</li>
-    </ul>
-    <p>Penggunaan dan pemindahan informasi yang diterima dari Google API oleh Keeppage mematuhi <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, termasuk ketentuan Limited Use.</p>
+      <h2>Cara kami memakai data Google</h2>
+      <ul>
+        <li>Mengunduh file buku yang Anda pilih ke perangkat Anda untuk ditampilkan di reader. Unduhan dilakukan langsung dari Google Drive ke aplikasi di perangkat Anda.</li>
+        <li>Membaca judul, penulis, jumlah halaman, dan gambar sampul dari file tersebut untuk ditampilkan di rak buku.</li>
+        <li>Kami <strong>tidak</strong> mengubah, memindahkan, membagikan, atau menghapus file di Drive Anda.</li>
+      </ul>
+      <p>
+        Penggunaan dan pemindahan informasi yang diterima dari Google API oleh Keeppage mematuhi <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, termasuk ketentuan
+        Limited Use.
+      </p>
 
-    <h2>Data yang kami simpan</h2>
-    <p>Data berikut disimpan di database Supabase (wilayah Singapura) dan hanya bisa diakses oleh akun Anda sendiri:</p>
-    <ul>
-      <li><strong>Profil</strong>: nama dan foto profil; email disimpan oleh sistem login (Supabase Auth).</li>
-      <li><strong>Daftar buku</strong>: ID file Drive, judul, penulis, format, ukuran file, kategori, dan warna sampul.</li>
-      <li><strong>Gambar sampul</strong>: salinan kecil (JPEG, di bawah 200 KB) dari sampul atau halaman pertama buku, di penyimpanan privat.</li>
-      <li><strong>Progres baca</strong>: halaman atau bab terakhir, persentase, jumlah buku dibuka, dan waktu terakhir dibaca.</li>
-      <li><strong>Sesi baca</strong>: tanggal, durasi, dan jumlah halaman, untuk statistik dan streak.</li>
-      <li><strong>Highlight dan catatan</strong>: kutipan yang Anda simpan, catatan, warna, dan posisinya di buku.</li>
-      <li><strong>Refresh token Google</strong>: dienkripsi (AES-GCM) dan hanya bisa dibaca oleh server kami, agar Anda tidak perlu masuk ulang setiap jam. Token ini tidak pernah dikirim ke perangkat lain.</li>
-    </ul>
+      <h2>Data yang kami simpan</h2>
+      <p>Data berikut disimpan di database Supabase (wilayah Singapura) dan hanya bisa diakses oleh akun Anda sendiri:</p>
+      <ul>
+        <li><strong>Profil</strong>: nama dan foto profil; email disimpan oleh sistem login (Supabase Auth).</li>
+        <li><strong>Daftar buku</strong>: ID file Drive, judul, penulis, format, ukuran file, kategori, dan warna sampul.</li>
+        <li><strong>Gambar sampul</strong>: salinan kecil (JPEG, di bawah 200 KB) dari sampul atau halaman pertama buku, di penyimpanan privat.</li>
+        <li><strong>Progres baca</strong>: halaman atau bab terakhir, persentase, jumlah buku dibuka, dan waktu terakhir dibaca.</li>
+        <li><strong>Sesi baca</strong>: tanggal, durasi, dan jumlah halaman, untuk statistik dan streak.</li>
+        <li><strong>Highlight dan catatan</strong>: kutipan yang Anda simpan, catatan, warna, dan posisinya di buku.</li>
+        <li><strong>Refresh token Google</strong>: dienkripsi (AES-GCM) dan hanya bisa dibaca oleh server kami, agar Anda tidak perlu masuk ulang setiap jam. Token ini tidak pernah dikirim ke perangkat lain.</li>
+      </ul>
 
-    <h2>Pihak ketiga</h2>
-    <ul>
-      <li><strong>Google</strong>: login dan akses Google Drive.</li>
-      <li><strong>Supabase</strong>: autentikasi, database, dan penyimpanan gambar sampul.</li>
-      <li><strong>Cloudflare</strong>: hosting aplikasi web.</li>
-    </ul>
-    <p>Kami tidak membagikan data Anda kepada pihak lain di luar penyedia layanan di atas.</p>
+      <h2>Pihak ketiga</h2>
+      <ul>
+        <li><strong>Google</strong>: login dan akses Google Drive.</li>
+        <li><strong>Supabase</strong>: autentikasi, database, dan penyimpanan gambar sampul.</li>
+        <li><strong>Cloudflare</strong>: hosting aplikasi web.</li>
+      </ul>
+      <p>Kami tidak membagikan data Anda kepada pihak lain di luar penyedia layanan di atas.</p>
 
-    <h2>Keamanan</h2>
-    <p>Setiap tabel dilindungi Row Level Security, sehingga setiap akun hanya bisa membaca dan mengubah datanya sendiri. Koneksi selalu memakai HTTPS. Rahasia aplikasi (client secret Google, kunci enkripsi) hanya ada di server.</p>
+      <h2>Keamanan</h2>
+      <p>Setiap tabel dilindungi Row Level Security, sehingga setiap akun hanya bisa membaca dan mengubah datanya sendiri. Koneksi selalu memakai HTTPS. Rahasia aplikasi (client secret Google, kunci enkripsi) hanya ada di server.</p>
 
-    <h2>Kendali Anda</h2>
-    <ul>
-      <li><strong>Keluar</strong>: menu Profil → Keluar dari akun. Refresh token Google Anda ikut dihapus dari server.</li>
-      <li><strong>Cabut akses</strong> kapan saja di <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
-      <li><strong>Hapus akun dan semua data</strong>: menu Profil → Hapus akun. Akun, semua data di atas (termasuk gambar sampul dan refresh token), dan izin Google untuk Keeppage langsung dihapus; file di Google Drive Anda tidak tersentuh. Kalau tidak bisa masuk, kirim permintaan melalui <a href="https://github.com/agusabdulrahman/pustaka-drive/issues">halaman Issues proyek</a>.</li>
-    </ul>
+      <h2>Kendali Anda</h2>
+      <ul>
+        <li><strong>Keluar</strong>: menu Profil → Keluar dari akun. Refresh token Google Anda ikut dihapus dari server.</li>
+        <li><strong>Cabut akses</strong> kapan saja di <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+        <li>
+          <strong>Hapus akun dan semua data</strong>: menu Profil → Hapus akun. Akun, semua data di atas (termasuk gambar sampul dan refresh token), dan izin Google untuk Keeppage langsung dihapus; file di Google Drive Anda tidak tersentuh.
+          Kalau tidak bisa masuk, kirim permintaan lewat email developer ke <a href="mailto:agusabdulrahman069@gmail.com">agusabdulrahman069@gmail.com</a>.
+        </li>
+      </ul>
 
-    <h2>Perubahan kebijakan</h2>
-    <p>Jika kebijakan ini berubah, tanggal di atas akan diperbarui. Perubahan penting akan diberitahukan di aplikasi.</p>
+      <h2>Perubahan kebijakan</h2>
+      <p>Jika kebijakan ini berubah, tanggal di atas akan diperbarui. Perubahan penting akan diberitahukan di aplikasi.</p>
 
-    <h2>Kontak</h2>
-    <p>Pertanyaan tentang privasi dapat dikirim melalui <a href="https://github.com/agusabdulrahman/pustaka-drive/issues">halaman Issues proyek</a>.</p>
+      <h2>Kontak</h2>
+      <p>Pertanyaan tentang privasi dapat dikirim lewat email developer ke <a href="mailto:agusabdulrahman069@gmail.com">agusabdulrahman069@gmail.com</a>.</p>
 
-    <p class="links"><a href="terms.html">Ketentuan Layanan</a></p>
-  </main>
-</body>
+      <p class="links"><a href="terms.html">Ketentuan Layanan</a></p>
+    </main>
+  </body>
 </html>
