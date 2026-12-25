@@ -230,11 +230,13 @@ class LibraryController extends ChangeNotifier {
 
 List<Color> _g(int a, int b, int c) => [Color(a), Color(b), Color(c)];
 
+const String _demoAuthor = 'Agus Abdul Rahman';
+
 List<Book> _sampleBooks() => [
   Book(
     id: 'bk-1',
-    title: 'Filosofi Teras',
-    author: 'Henry Manampiring',
+    title: 'Jeda Sebelum Bereaksi',
+    author: _demoAuthor,
     format: 'EPUB',
     category: 'Pengembangan Diri',
     totalPages: 5,
@@ -243,29 +245,27 @@ List<Book> _sampleBooks() => [
     timeLeft: '4 mnt',
     tags: const ['Sedang Dibaca', 'Sering Dibaca'],
     coverColors: _g(0xFF9A4E2A, 0xFF7A3519, 0xFF26140D),
-    accentLabel: 'STOISISME',
-    driveFileId: '1aB2cD_FilosofiTeras.epub',
+    accentLabel: 'KETENANGAN',
+    driveFileId: 'demo_jeda_sebelum_bereaksi.epub',
     pages: const [
-      BookPage('Bab 4 — Dikotomi Kendali', [
-        'Prinsip paling fundamental dalam Stoisisme adalah membedakan antara '
-            'hal-hal yang berada di dalam kendali kita dan hal-hal yang berada '
-            'di luar kendali kita.',
-        'Sering kali kecemasan muncul bukan karena kejadian buruk itu sendiri, '
-            'melainkan karena kita terlalu sibuk mengkhawatirkan opini orang '
-            'lain atau masa lalu.',
-        'Dengan memfokuskan energi hanya pada pikiran, niat, dan tindakan '
-            'sendiri, kita menciptakan ketenangan batin yang utuh.',
+      BookPage('Bab 4 — Yang Bisa Diubah', [
+        'Sebagian hal bisa kita ubah hari ini, sebagian lagi tidak. Memisahkan '
+            'keduanya adalah langkah pertama agar pikiran tidak lelah percuma.',
+        'Cemas sering membesar karena kita mengulang-ulang kejadian yang belum '
+            'tentu datang.',
+        'Tarik napas, tulis satu tindakan yang bisa dilakukan sekarang, lalu '
+            'kerjakan itu saja.',
       ]),
-      BookPage('Bab 5 — Amor Fati', [
-        'Amor Fati berarti mencintai takdir. Menerima realitas dengan lapang '
-            'dada lalu memanfaatkannya sebagai bahan bakar untuk tumbuh.',
+      BookPage('Bab 5 — Menerima Lalu Bergerak', [
+        'Menerima keadaan bukan berarti menyerah. Itu cara melihat titik awal '
+            'dengan jujur sebelum melangkah.',
       ]),
     ],
   ),
   Book(
     id: 'bk-2',
-    title: 'Designing Data-Intensive Apps',
-    author: 'Martin Kleppmann',
+    title: 'Catatan Arsitektur Aplikasi',
+    author: _demoAuthor,
     format: 'PDF',
     category: 'Teknologi',
     totalPages: 5,
@@ -275,18 +275,18 @@ List<Book> _sampleBooks() => [
     tags: const ['Sedang Dibaca', 'Sering Dibaca'],
     coverColors: _g(0xFF0F4C81, 0xFF0B3154, 0xFF081626),
     accentLabel: 'ENGINEERING',
-    driveFileId: '1xY9zW_DDIA_Kleppmann.pdf',
+    driveFileId: 'demo_catatan_arsitektur.pdf',
     pages: const [
-      BookPage('Chapter 5 — Replication', [
-        'Replikasi berarti menyimpan salinan data yang sama di beberapa mesin '
-            'berbeda yang terhubung melalui jaringan.',
+      BookPage('Bab 2 — Data di Banyak Tempat', [
+        'Menyimpan salinan data di beberapa mesin membuat aplikasi tetap hidup '
+            'saat satu mesin mati, tetapi semua salinan harus dijaga selaras.',
       ]),
     ],
   ),
   Book(
     id: 'bk-3',
-    title: 'The Design of Everyday Things',
-    author: 'Don Norman',
+    title: 'Desain yang Tidak Terasa',
+    author: _demoAuthor,
     format: 'EPUB',
     category: 'Desain',
     totalPages: 5,
@@ -296,18 +296,18 @@ List<Book> _sampleBooks() => [
     tags: const ['Sering Dibaca'],
     coverColors: _g(0xFFA62639, 0xFF7A1827, 0xFF1D0B10),
     accentLabel: 'UX DESIGN',
-    driveFileId: '1mN4pQ_DesignEveryday.epub',
+    driveFileId: 'demo_desain_tidak_terasa.epub',
     pages: const [
-      BookPage('Chapter 1 — Everyday Things', [
-        'Desain yang baik jauh lebih sulit diperhatikan daripada desain yang '
-            'buruk karena menyatu alami dengan kebutuhan kita.',
+      BookPage('Bab 1 — Benda Sehari-hari', [
+        'Pintu yang baik tidak butuh tulisan dorong atau tarik. Bentuknya sudah '
+            'memberi tahu tangan apa yang harus dilakukan.',
       ]),
     ],
   ),
   Book(
     id: 'bk-4',
-    title: 'Atomic Habits',
-    author: 'James Clear',
+    title: 'Satu Langkah Setiap Hari',
+    author: _demoAuthor,
     format: 'EPUB',
     category: 'Kebiasaan',
     totalPages: 5,
@@ -316,19 +316,19 @@ List<Book> _sampleBooks() => [
     timeLeft: '5 mnt',
     tags: const ['Sedang Dibaca', 'Baru Ditambahkan'],
     coverColors: _g(0xFF16655A, 0xFF0E443C, 0xFF0A1F1C),
-    accentLabel: 'HABITS',
-    driveFileId: '1kL7jH_AtomicHabits.epub',
+    accentLabel: 'KEBIASAAN',
+    driveFileId: 'demo_satu_langkah.epub',
     pages: const [
-      BookPage('Bab 1 — Kebiasaan Kecil', [
-        'Jika Anda bisa menjadi 1 persen lebih baik setiap hari selama satu '
-            'tahun, Anda akan berakhir 37 kali lebih baik saat tahun berakhir.',
+      BookPage('Bab 1 — Mulai dari yang Kecil', [
+        'Membaca dua halaman setiap malam terlihat sepele, tetapi dalam '
+            'setahun jumlahnya lebih dari tujuh ratus halaman.',
       ]),
     ],
   ),
   Book(
     id: 'bk-5',
-    title: 'Refactoring UI',
-    author: 'Wathan & Schoger',
+    title: 'Antarmuka yang Rapi',
+    author: _demoAuthor,
     format: 'PDF',
     category: 'Desain',
     totalPages: 5,
@@ -338,18 +338,18 @@ List<Book> _sampleBooks() => [
     tags: const ['Baru Ditambahkan', 'Belum Disentuh'],
     coverColors: _g(0xFF3730A3, 0xFF272275, 0xFF100E2B),
     accentLabel: 'UI CRAFT',
-    driveFileId: '1pO3iU_RefactoringUI.pdf',
+    driveFileId: 'demo_antarmuka_rapi.pdf',
     pages: const [
-      BookPage('Starting from Scratch', [
-        'Mulailah dari fitur, bukan tata letak. Gunakan hierarki visual lewat '
-            'ukuran font, ketebalan, dan kontras.',
+      BookPage('Mulai dari Isi', [
+        'Susun dulu hal yang paling ingin dibaca orang. Ukuran, ketebalan, dan '
+            'jarak mengikuti urutan penting itu.',
       ]),
     ],
   ),
   Book(
     id: 'bk-6',
-    title: 'Deep Work',
-    author: 'Cal Newport',
+    title: 'Ruang Fokus',
+    author: _demoAuthor,
     format: 'EPUB',
     category: 'Produktivitas',
     totalPages: 5,
@@ -359,11 +359,11 @@ List<Book> _sampleBooks() => [
     tags: const ['Belum Disentuh'],
     coverColors: _g(0xFF334155, 0xFF1E293B, 0xFF0B0F19),
     accentLabel: 'FOCUS',
-    driveFileId: '1qW2eR_DeepWork.epub',
+    driveFileId: 'demo_ruang_fokus.epub',
     pages: const [
-      BookPage('Rule #1 — Work Deeply', [
-        'Kemampuan melakukan kerja mendalam semakin langka di saat yang sama '
-            'ia menjadi semakin bernilai.',
+      BookPage('Aturan 1 — Satu Hal Dulu', [
+        'Pilih satu pekerjaan, matikan notifikasi, dan beri waktu yang cukup '
+            'sebelum pindah ke hal lain.',
       ]),
     ],
   ),
@@ -372,73 +372,71 @@ List<Book> _sampleBooks() => [
 List<DriveFile> _sampleDrive() => [
   DriveFile(
     id: 'bk-new-1',
-    title: 'Lean UX',
-    author: 'Jeff Gothelf',
+    title: 'Mendengar Pengguna',
+    author: _demoAuthor,
     format: 'PDF',
     size: '14.2 MB',
     category: 'Desain',
     totalPages: 5,
     coverColors: _g(0xFF0E7490, 0xFF155E75, 0xFF082F49),
-    accentLabel: 'PRODUCT',
-    driveFileId: '1zX8cV_LeanUX_3rd.pdf',
+    accentLabel: 'PRODUK',
+    driveFileId: 'demo_mendengar_pengguna.pdf',
   ),
   DriveFile(
     id: 'bk-new-2',
-    title: 'Laut Bercerita',
-    author: 'Leila S. Chudori',
+    title: 'Surat dari Pesisir',
+    author: _demoAuthor,
     format: 'EPUB',
     size: '4.8 MB',
     category: 'Fiksi',
     totalPages: 5,
     coverColors: _g(0xFF1E3A8A, 0xFF172554, 0xFF090D16),
     accentLabel: 'NOVEL',
-    driveFileId: '1bN5mK_LautBercerita.epub',
+    driveFileId: 'demo_surat_dari_pesisir.epub',
   ),
   DriveFile(
     id: 'bk-new-3',
-    title: 'The Pragmatic Programmer',
-    author: 'Thomas & Hunt',
+    title: 'Kode yang Mudah Dirawat',
+    author: _demoAuthor,
     format: 'PDF',
     size: '19.5 MB',
     category: 'Teknologi',
     totalPages: 5,
     coverColors: _g(0xFFB45309, 0xFF78350F, 0xFF1C1917),
-    accentLabel: 'CLASSIC',
-    driveFileId: '1vB4nM_PragmaticProg.pdf',
+    accentLabel: 'PANDUAN',
+    driveFileId: 'demo_kode_mudah_dirawat.pdf',
   ),
 ];
 
 const List<Highlight> _sampleHighlights = [
   Highlight(
-    bookTitle: 'Filosofi Teras',
-    author: 'Henry Manampiring',
+    bookTitle: 'Jeda Sebelum Bereaksi',
+    author: _demoAuthor,
     page: 3,
     accent: AppColors.amber,
     quote:
-        'Sering kali kita lebih banyak menderita di dalam imajinasi sendiri '
-        'daripada di dalam kenyataan.',
+        'Cemas sering membesar karena kita mengulang-ulang kejadian yang belum '
+        'tentu datang.',
     note: 'Pengingat saat overthinking deadline.',
     date: '2 jam lalu',
   ),
   Highlight(
-    bookTitle: 'Designing Data-Intensive Apps',
-    author: 'Martin Kleppmann',
+    bookTitle: 'Catatan Arsitektur Aplikasi',
+    author: _demoAuthor,
     page: 2,
     accent: AppColors.brand,
     quote:
-        'Reliabilitas berarti sistem tetap bekerja dengan benar meskipun '
-        'terjadi kesalahan (faults).',
+        'Menyimpan salinan data di beberapa mesin membuat aplikasi tetap hidup '
+        'saat satu mesin mati.',
     note: 'Bagus untuk arsitektur Keeppage.',
     date: 'Kemarin',
   ),
   Highlight(
-    bookTitle: 'The Design of Everyday Things',
-    author: 'Don Norman',
+    bookTitle: 'Desain yang Tidak Terasa',
+    author: _demoAuthor,
     page: 4,
     accent: AppColors.emerald,
-    quote:
-        'Desain yang baik jauh lebih sulit diperhatikan daripada desain yang '
-        'buruk karena terasa alami.',
+    quote: 'Bentuknya sudah memberi tahu tangan apa yang harus dilakukan.',
     note: 'Prinsip mode baca tenang.',
     date: '3 hari lalu',
   ),

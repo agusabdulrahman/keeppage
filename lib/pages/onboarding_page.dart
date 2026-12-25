@@ -448,7 +448,7 @@ class _ShelfArt extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'The Psychology of Money',
+                  'Ruang Fokus',
                   style: AppFonts.sans(size: 12, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
@@ -471,7 +471,7 @@ class _ShelfArt extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Atomic Habits',
+                    'Satu Langkah Setiap Hari',
                     style: AppFonts.sans(size: 12, weight: FontWeight.w600),
                   ),
                   Text(
